@@ -267,6 +267,6 @@ ELITIS/
 | Ferlita Kristiani Hulu | 241712025 |
 | Adriel Gerald Lumbantobing | 241712029 |
 | Auzan Taris | 241712015 |
-| Qori | 231712 |
+| Qori Azhari Pura | 231712107 |
 
 **Repositori:** [https://github.com/GabzyP/ELITIS](https://github.com/GabzyP/ELITIS)
