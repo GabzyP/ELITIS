@@ -29,6 +29,7 @@ from dashboard.shared import (  # noqa: E402, F401
     inject_steam_red_theme_css,
     render_analytics_panels,
     render_cloud_mirror_banner,
+    render_footer,
     render_hero_section,
     render_hidden_gems_explorer,
     render_jelajahi_tab,
@@ -89,6 +90,8 @@ def main() -> None:
         _pipeline_fragment()
     elif active_tab == "Kualitas Data":
         render_kualitas_data_tab(cfg)
+
+    render_footer()
 
 
 if __name__ == "__main__":
