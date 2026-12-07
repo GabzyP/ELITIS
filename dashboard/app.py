@@ -16,6 +16,7 @@ from dashboard.shared import (  # noqa: E402, F401
     compute_recommendation_score,
     compute_tag_saturation_df,
     fetch_mongo_cohort_metadata,
+    _cached_pg_kpis,
     fetch_mongo_etl_logs,
     fetch_mongo_media_map,
     fetch_pg_game_stats,
@@ -60,7 +61,7 @@ def main() -> None:
 
     cfg = get_settings()
     refresh_seconds = max(int(cfg.dashboard_refresh_seconds), 1)
-    kpis, kpi_err = fetch_pg_kpis(cfg)
+    kpis, kpi_err = _cached_pg_kpis()
 
     render_hero_section(cfg, kpis)
     render_kpi_ribbon(cfg, kpis, kpi_err)

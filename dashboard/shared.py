@@ -83,8 +83,9 @@ def _hero_illustration_data_uri() -> str:
 
         with Image.open(asset_path) as img:
             rgb = img.convert("RGB")
+            rgb = rgb.resize((800, 450), Image.Resampling.LANCZOS)
             buf = io.BytesIO()
-            rgb.save(buf, format="JPEG", quality=72, optimize=True)
+            rgb.save(buf, format="JPEG", quality=52, optimize=True)
             encoded = base64.b64encode(buf.getvalue()).decode("ascii")
             return f"data:image/jpeg;base64,{encoded}"
     except Exception:
@@ -112,8 +113,6 @@ def inject_steam_red_theme_css() -> None:
             background:
                 linear-gradient(180deg, rgba(14,17,22,0.80) 0%, rgba(14,17,22,0.87) 45%, rgba(14,17,22,0.93) 100%),
                 url('{hero_uri}') center center / cover no-repeat;
-            transform: translateZ(0);
-            will-change: transform;
         }}
         """
     else:
@@ -206,10 +205,9 @@ def inject_steam_red_theme_css() -> None:
             box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.22);
         }}
         .elitis-term {{
-            background: rgba(11, 13, 18, 0.94);
+            background: #11151C;
             border: 1px solid #2A313D;
             border-radius: 5px;
-            box-shadow: 0 22px 44px -24px rgba(0, 0, 0, 0.85);
             overflow: hidden;
         }}
         .elitis-term-bar {{
@@ -249,7 +247,7 @@ def inject_steam_red_theme_css() -> None:
             width: 100%;
             border-top: 1px solid #2A313D;
             border-bottom: 1px solid #2A313D;
-            background: rgba(23, 27, 34, 0.88);
+            background: #141820;
             margin-top: 1.25rem;
             margin-bottom: 1.45rem;
         }}
@@ -291,7 +289,7 @@ def inject_steam_red_theme_css() -> None:
             margin-top: 0.2rem;
         }}
         .elitis-cat-card {{
-            background: rgba(23, 27, 34, 0.90);
+            background: #141820;
             border: 1px solid #2A313D;
             border-top: 6px solid var(--cat-accent, #E5484D);
             border-radius: 3px;
@@ -321,7 +319,7 @@ def inject_steam_red_theme_css() -> None:
             color: #9AA4B2;
         }}
         .elitis-panel-box {{
-            background: rgba(23, 27, 34, 0.90);
+            background: #141820;
             border: 1px solid #2A313D;
             border-radius: 3px;
             padding: 1.1rem 1.25rem;
@@ -396,7 +394,7 @@ def inject_steam_red_theme_css() -> None:
             font-weight: 500;
         }}
         .elitis-limit-box {{
-            background: rgba(23, 27, 34, 0.92);
+            background: #141820;
             border: 1px solid #2A313D;
             border-left: 5px solid #E8B33C;
             border-radius: 3px;
@@ -450,7 +448,7 @@ def inject_steam_red_theme_css() -> None:
             color: #0E1116 !important;
         }}
         div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background: rgba(23, 27, 34, 0.90);
+            background: #141820;
             border-color: #2A313D !important;
             border-radius: 3px !important;
         }}
@@ -1152,16 +1150,54 @@ def _get_cache_ttl(cfg: Settings) -> int:
     return max(int(cfg.dashboard_refresh_seconds), 1)
 
 
-@st.cache_data(ttl=5, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def _cached_game_stats(ttl_bucket: int) -> tuple[pd.DataFrame | None, str | None]:
     del ttl_bucket
     return fetch_pg_game_stats(get_settings())
 
 
-@st.cache_data(ttl=5, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def _cached_cohort_metadata(ttl_bucket: int) -> tuple[dict[str, Any] | None, str | None]:
     del ttl_bucket
     return fetch_mongo_cohort_metadata(get_settings())
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_pg_kpis() -> tuple[dict[str, Any] | None, str | None]:
+    return fetch_pg_kpis(get_settings())
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def _cached_etl_logs() -> tuple[dict[str, Any] | None, str | None]:
+    return fetch_mongo_etl_logs(get_settings())
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_media_map(app_ids_key: tuple[int, ...]) -> tuple[dict[int, dict[str, Any]] | None, str | None]:
+    return fetch_mongo_media_map(get_settings(), list(app_ids_key))
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_monthly_trend() -> tuple[pd.DataFrame | None, str | None]:
+    return fetch_pg_monthly_trend(get_settings())
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_top10() -> tuple[pd.DataFrame | None, str | None]:
+    return fetch_pg_top10(get_settings())
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _cached_ringkasan_summary(cohort_bucket: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]] | None:
+    games_df, pg_err = _cached_game_stats(cohort_bucket)
+    mongo_meta, mongo_err = _cached_cohort_metadata(cohort_bucket)
+    if pg_err or mongo_err or games_df is None or mongo_meta is None:
+        return None
+    return compute_top_categories_and_gems(mongo_meta["tag_agg"], games_df, top_n=8)
+
+
+def _cohort_ttl_bucket() -> int:
+    return int(datetime.now(timezone.utc).timestamp()) // 300
 
 
 def _current_ttl_bucket(cfg: Settings) -> int:
@@ -1250,7 +1286,7 @@ def render_recommendation_section(cfg: Settings) -> None:
     """Mode Temukan Game Untukmu (REC-01..REC-06) tanpa auto-refresh; state bertahan lintas tab."""
     st.subheader("Temukan Game Untukmu")
 
-    bucket = _current_ttl_bucket(cfg)
+    bucket = _cohort_ttl_bucket()
     games_df, pg_err = _cached_game_stats(bucket)
     mongo_meta, mongo_err = _cached_cohort_metadata(bucket)
 
@@ -1338,7 +1374,7 @@ def render_recommendation_section(cfg: Settings) -> None:
         "berdasarkan skor rule-based D-6."
     )
 
-    media_map, media_err = fetch_mongo_media_map(cfg, [item["app_id"] for item in ranked])
+    media_map, media_err = _cached_media_map(tuple(sorted(int(item["app_id"]) for item in ranked)))
     if media_err:
         st.warning(f"Media Steam gagal dimuat ({media_err}); menampilkan placeholder.")
         media_map = {}
@@ -1353,7 +1389,7 @@ def render_recommendation_section(cfg: Settings) -> None:
 
 def render_live_header_status(cfg: Settings) -> None:
     """Status ETL terakhir, waktu sinkron Live Updates, dan indikator auto-refresh (DB-01)."""
-    logs_data, mongo_err = fetch_mongo_etl_logs(cfg)
+    logs_data, mongo_err = _cached_etl_logs()
     col_status, col_sync, col_refresh = st.columns(3)
 
     if mongo_err or logs_data is None:
@@ -1513,7 +1549,7 @@ def render_analytics_panels(cfg: Settings) -> None:
 
     with col_trend:
         st.markdown("**Tren Jumlah Rekomendasi per Bulan**")
-        trend_df, trend_err = fetch_pg_monthly_trend(cfg)
+        trend_df, trend_err = _cached_monthly_trend()
         if trend_err or trend_df is None:
             st.error(trend_err or "Gagal memuat tren rekomendasi.")
         elif trend_df.empty:
@@ -1539,7 +1575,7 @@ def render_analytics_panels(cfg: Settings) -> None:
 
     with col_top10:
         st.markdown("**Top 10 Game Indie (`total_recommendations` Terbanyak)**")
-        top10_df, top10_err = fetch_pg_top10(cfg)
+        top10_df, top10_err = _cached_top10()
         if top10_err or top10_df is None:
             st.error(top10_err or "Gagal memuat Top 10 game.")
         elif top10_df.empty:
@@ -1642,9 +1678,10 @@ def render_analytics_panels(cfg: Settings) -> None:
     st.divider()
     col_logs, col_live = st.columns(2)
 
+    logs_data, logs_err = _cached_etl_logs()
+
     with col_logs:
         st.markdown("**Log ETL Terakhir per Tahap (MongoDB `etl_logs`)**")
-        logs_data, logs_err = fetch_mongo_etl_logs(cfg)
         if logs_err or logs_data is None:
             st.error(logs_err or "Gagal memuat log ETL.")
         elif not logs_data["latest_per_stage"]:
@@ -1668,7 +1705,6 @@ def render_analytics_panels(cfg: Settings) -> None:
 
     with col_live:
         st.markdown("**Live Updates (Sinkron Polling & Perubahan Harga Terakhir)**")
-        logs_data, logs_err = fetch_mongo_etl_logs(cfg)
         if logs_err:
             st.warning(f"Waktu sinkron dari MongoDB tidak tersedia ({logs_err}).")
         elif logs_data and logs_data["latest_polling"]:
@@ -1746,7 +1782,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
     total_games_text = (
         format_id_int(kpis["total_games"]) if kpis is not None else "27.957"
     )
-    logs_data, mongo_err = fetch_mongo_etl_logs(cfg)
+    logs_data, mongo_err = _cached_etl_logs()
 
     if mongo_err or logs_data is None:
         etl_status_txt = f"Status ETL Terakhir: {mongo_err or 'tidak tersedia'}"
@@ -1813,7 +1849,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
                 else:
                     st.session_state["random_hidden_gem_err"] = None
                     if gem is not None:
-                        media_map, _ = fetch_mongo_media_map(cfg, [gem["app_id"]])
+                        media_map, _ = _cached_media_map((int(gem["app_id"]),))
                         gem["media_doc"] = (media_map or {}).get(gem["app_id"])
                     st.session_state["random_hidden_gem"] = gem
 
@@ -1919,21 +1955,19 @@ def render_kpi_ribbon(
 
 def render_ringkasan_tab(cfg: Settings) -> None:
     """Tab Ringkasan: kategori tag teratas dan hidden gem terbaik per kategori."""
-    bucket = _current_ttl_bucket(cfg)
-    games_df, pg_err = _cached_game_stats(bucket)
-    mongo_meta, mongo_err = _cached_cohort_metadata(bucket)
-
-    if pg_err:
-        st.error(pg_err)
-    if mongo_err:
-        st.error(mongo_err)
-    if pg_err or mongo_err or games_df is None or mongo_meta is None:
+    bucket = _cohort_ttl_bucket()
+    summary = _cached_ringkasan_summary(bucket)
+    if summary is None:
+        games_df, pg_err = _cached_game_stats(bucket)
+        mongo_meta, mongo_err = _cached_cohort_metadata(bucket)
+        if pg_err:
+            st.error(pg_err)
+        if mongo_err:
+            st.error(mongo_err)
         st.warning("Tab Ringkasan membutuhkan PostgreSQL dan MongoDB aktif.")
         return
 
-    top_categories, best_per_category = compute_top_categories_and_gems(
-        mongo_meta["tag_agg"], games_df, top_n=8
-    )
+    top_categories, best_per_category = summary
 
     st.subheader("Kategori tag teratas")
     st.caption("Agregasi langsung tag pada `game_metadata` cohort Indie (tag 'Indie' dikecualikan).")
@@ -1972,8 +2006,8 @@ def render_ringkasan_tab(cfg: Settings) -> None:
         st.info("Belum ada hidden gem per kategori yang ditemukan.")
         return
 
-    media_map, media_err = fetch_mongo_media_map(
-        cfg, [int(item["app_id"]) for item in best_per_category]
+    media_map, media_err = _cached_media_map(
+        tuple(sorted(int(item["app_id"]) for item in best_per_category))
     )
     if media_err:
         st.warning(f"Media Steam gagal dimuat ({media_err}); menampilkan placeholder.")
@@ -2051,8 +2085,8 @@ def render_hidden_gems_explorer(cfg: Settings) -> None:
         st.info("Belum ada hidden gem.")
         return
 
-    media_map, media_err = fetch_mongo_media_map(
-        cfg, [int(aid) for aid in hg_df["app_id"].tolist()]
+    media_map, media_err = _cached_media_map(
+        tuple(sorted(int(aid) for aid in hg_df["app_id"].tolist()))
     )
     if media_err:
         st.warning(f"Foto dari MongoDB game_media tidak tersedia ({media_err}).")
@@ -2261,7 +2295,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
 
     with col_trend:
         st.markdown("**Tren Jumlah Rekomendasi per Bulan**")
-        trend_df, trend_err = fetch_pg_monthly_trend(cfg)
+        trend_df, trend_err = _cached_monthly_trend()
         if trend_err or trend_df is None:
             st.error(trend_err or "Gagal memuat tren rekomendasi.")
         elif trend_df.empty:
@@ -2292,7 +2326,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
 
     with col_top10:
         st.markdown("**Top 10 Game Indie (`total_recommendations` Terbanyak)**")
-        top10_df, top10_err = fetch_pg_top10(cfg)
+        top10_df, top10_err = _cached_top10()
         if top10_err or top10_df is None:
             st.error(top10_err or "Gagal memuat Top 10 game.")
         elif top10_df.empty:
@@ -2323,9 +2357,10 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
     st.subheader("Log ETL & Live Updates")
     col_logs, col_live = st.columns(2)
 
+    logs_data, logs_err = _cached_etl_logs()
+
     with col_logs:
         st.markdown("**Log ETL Terakhir per Tahap (MongoDB `etl_logs`)**")
-        logs_data, logs_err = fetch_mongo_etl_logs(cfg)
         if logs_err or logs_data is None:
             st.error(logs_err or "Gagal memuat log ETL.")
         elif not logs_data["latest_per_stage"]:
@@ -2353,7 +2388,6 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
 
     with col_live:
         st.markdown("**Live Updates (Sinkron Polling & Perubahan Harga Terakhir)**")
-        logs_data, logs_err = fetch_mongo_etl_logs(cfg)
         if logs_err:
             st.warning(f"Waktu sinkron dari MongoDB tidak tersedia ({logs_err}).")
         elif logs_data and logs_data["latest_polling"]:
