@@ -1,3 +1,7 @@
+[← Kembali ke README](../README.md) · [Arsitektur](arsitektur.md) · [Keputusan Desain](keputusan-desain.md) · [Pengujian](pengujian.md) · [Catatan Teknis](catatan-teknis.md) · **Jurnal** · [Eksplorasi Data](eksplorasi-data.md)
+
+---
+
 # Jurnal Pengerjaan — ELITIS
 
 Jurnal ini mencatat pekerjaan yang dilakukan per fase beserta bukti tangkapan layar yang tersedia di `docs/screenshots/`.

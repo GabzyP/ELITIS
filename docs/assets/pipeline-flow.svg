@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Diagram Aliran Arsitektur Pipeline ETL ELITIS">
+  <defs>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E5484D" />
+    </marker>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E8B33C" />
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2FBF9B" />
+    </marker>
+  </defs>
+
+  <rect width="1200" height="280" rx="10" fill="#0E1116" stroke="#2A313D" stroke-width="1.2" />
+
+  <!-- Stage 1: Sumber Data -->
+  <g transform="translate(28, 34)">
+    <rect width="235" height="212" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1.2" />
+    <rect width="235" height="4" rx="2" fill="#E8B33C" />
+    <text x="16" y="28" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">1. SUMBER DATA</text>
+    <text x="16" y="52" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Kaggle + Steam API</text>
+    <line x1="16" y1="66" x2="219" y2="66" stroke="#2A313D" stroke-width="1" />
+    <text x="16" y="90" fill="#CBD5E1" font-family="Consolas, monospace" font-size="12">· games_metadata (50.872)</text>
+    <text x="16" y="112" fill="#CBD5E1" font-family="Consolas, monospace" font-size="12">· games.csv (50.872)</text>
+    <text x="16" y="134" fill="#CBD5E1" font-family="Consolas, monospace" font-size="12">· users.csv (14,31 jt)</text>
+    <text x="16" y="156" fill="#CBD5E1" font-family="Consolas, monospace" font-size="12">· recommendations (41,15 jt)</text>
+    <text x="16" y="182" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">+ Steam CDN &amp; appdetails</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="265" y1="140" x2="305" y2="140" stroke="#E5484D" stroke-width="2" marker-end="url(#arrowRed)" />
+
+  <!-- Stage 2: Extract & Transform -->
+  <g transform="translate(309, 34)">
+    <rect width="248" height="212" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1.2" />
+    <rect width="248" height="4" rx="2" fill="#E5484D" />
+    <text x="16" y="28" fill="#E5484D" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">2. EXTRACT &amp; TRANSFORM</text>
+    <text x="16" y="52" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">ETL Chunked &amp; D-1 Filter</text>
+    <line x1="16" y1="66" x2="232" y2="66" stroke="#2A313D" stroke-width="1" />
+    <text x="16" y="90" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Filter Kohort Indie (D-1)</text>
+    <text x="16" y="112" fill="#9AA4B2" font-family="Consolas, monospace" font-size="11.5">27.957 lolos · 22.915 buang</text>
+    <text x="16" y="138" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Chunk 100k + Drop Orphan</text>
+    <text x="16" y="160" fill="#9AA4B2" font-family="Consolas, monospace" font-size="11.5">10.129.675 rekomendasi sah</text>
+    <text x="16" y="186" fill="#2FBF9B" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Idempoten · APScheduler · Watchdog</text>
+  </g>
+
+  <!-- Arrows 2 -> 3 (PG + Mongo) -->
+  <path d="M 559 102 L 601 82" fill="none" stroke="#2FBF9B" stroke-width="2" marker-end="url(#arrowTeal)" />
+  <path d="M 559 178 L 601 198" fill="none" stroke="#E8B33C" stroke-width="2" marker-end="url(#arrowGold)" />
+
+  <!-- Stage 3: Polyglot Storage -->
+  <g transform="translate(605, 22)">
+    <!-- MongoDB Box -->
+    <rect width="275" height="110" rx="6" fill="#141820" stroke="#2FBF9B" stroke-opacity="0.55" stroke-width="1.2" />
+    <text x="16" y="24" fill="#2FBF9B" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">3A. NOSQL DOCUMENT STORE</text>
+    <text x="16" y="45" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">MongoDB 7 / Atlas</text>
+    <text x="16" y="68" fill="#CBD5E1" font-family="Consolas, monospace" font-size="11.5">raw_metadata · game_metadata</text>
+    <text x="16" y="88" fill="#CBD5E1" font-family="Consolas, monospace" font-size="11.5">game_media (200) · etl_logs</text>
+
+    <!-- PostgreSQL Box -->
+    <g transform="translate(0, 126)">
+      <rect width="275" height="110" rx="6" fill="#141820" stroke="#E8B33C" stroke-opacity="0.55" stroke-width="1.2" />
+      <text x="16" y="24" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">3B. RELATIONAL WAREHOUSE</text>
+      <text x="16" y="45" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">PostgreSQL 16 / Supabase</text>
+      <text x="16" y="68" fill="#CBD5E1" font-family="Consolas, monospace" font-size="11.5">games · users · recommendations</text>
+      <text x="16" y="88" fill="#CBD5E1" font-family="Consolas, monospace" font-size="11.5">live_updates · game_stats (D-3)</text>
+    </g>
+  </g>
+
+  <!-- Arrows 3 -> 4 -->
+  <path d="M 882 82 L 922 115" fill="none" stroke="#2FBF9B" stroke-width="2" marker-end="url(#arrowTeal)" />
+  <path d="M 882 198 L 922 165" fill="none" stroke="#E8B33C" stroke-width="2" marker-end="url(#arrowGold)" />
+
+  <!-- Stage 4: Dashboard & Discovery -->
+  <g transform="translate(926, 34)">
+    <rect width="246" height="212" rx="6" fill="#141820" stroke="#E5484D" stroke-opacity="0.7" stroke-width="1.2" />
+    <rect width="246" height="4" rx="2" fill="#E5484D" />
+    <text x="16" y="28" fill="#E5484D" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">4. PENYAJIAN &amp; DISCOVERY</text>
+    <text x="16" y="52" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Streamlit 4-Tab UI</text>
+    <line x1="16" y1="66" x2="230" y2="66" stroke="#2A313D" stroke-width="1" />
+    <text x="16" y="90" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Ringkasan &amp; Gem Kategori</text>
+    <text x="16" y="112" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Jelajahi (Skor D-6 &amp; 367 Hal.)</text>
+    <text x="16" y="134" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Pipeline (Live 5s + Corong)</text>
+    <text x="16" y="156" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Kualitas Data (Audit 0-Orphan)</text>
+    <text x="16" y="186" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Lokal Produksi &amp; Cermin Cloud</text>
+  </g>
+</svg>

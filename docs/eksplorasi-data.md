@@ -1,3 +1,7 @@
+[← Kembali ke README](../README.md) · [Arsitektur](arsitektur.md) · [Keputusan Desain](keputusan-desain.md) · [Pengujian](pengujian.md) · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · **Eksplorasi Data**
+
+---
+
 # Eksplorasi Data ELITIS
 
 - **Sumber data:** Dataset Kaggle "Game Recommendations on Steam" (Anton Kozyriev), berkas lokal di `data/incoming/`

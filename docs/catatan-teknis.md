@@ -1,3 +1,7 @@
+[← Kembali ke README](../README.md) · [Arsitektur](arsitektur.md) · [Keputusan Desain](keputusan-desain.md) · [Pengujian](pengujian.md) · **Catatan Teknis** · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
+
+---
+
 # Catatan Teknis — ELITIS
 
 Catatan kendala teknis, hasil verifikasi, dan solusi selama pengembangan.

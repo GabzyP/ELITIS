@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 12" width="1200" height="12" role="presentation">
+  <defs>
+    <linearGradient id="elitisPulse" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E5484D" stop-opacity="0" />
+      <stop offset="50%" stop-color="#E5484D" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#E8B33C" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="5" width="1200" height="2" rx="1" fill="#2A313D" />
+  <rect x="-260" y="4" width="260" height="4" rx="2" fill="url(#elitisPulse)">
+    <animate attributeName="x" values="-260;1200" dur="3.6s" repeatCount="indefinite" />
+  </rect>
+</svg>

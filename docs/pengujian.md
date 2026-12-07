@@ -1,3 +1,7 @@
+[← Kembali ke README](../README.md) · [Arsitektur](arsitektur.md) · [Keputusan Desain](keputusan-desain.md) · **Pengujian** · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
+
+---
+
 # Pengujian ELITIS — Laporan Verifikasi AC-00 s.d. AC-14
 
 > Angka basis data di bawah diverifikasi melalui query *read-only* ke PostgreSQL dan MongoDB produksi, keluaran `python -m pytest tests/ -v`, serta eksekusi uji penuh `--stage full` dan verifikasi dasbor/backup.

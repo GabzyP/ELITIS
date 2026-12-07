@@ -1,3 +1,7 @@
+[← Kembali ke README](../README.md) · [Arsitektur](arsitektur.md) · **Keputusan Desain** · [Pengujian](pengujian.md) · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
+
+---
+
 # Keputusan Desain Teknis ELITIS
 
 Catatan ringkas keputusan teknis yang diambil selama pengerjaan proyek.

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="ELITIS Engine for Locating Indie Treasures in Steam Banner">
+  <defs>
+    <linearGradient id="elitisBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0E14" />
+      <stop offset="55%" stop-color="#141923" />
+      <stop offset="100%" stop-color="#1F1319" />
+    </linearGradient>
+    <linearGradient id="crimsonBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E5484D" stop-opacity="0" />
+      <stop offset="45%" stop-color="#E5484D" stop-opacity="0.95" />
+      <stop offset="75%" stop-color="#E8B33C" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#E8B33C" stop-opacity="0" />
+    </linearGradient>
+    <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#2A313D" stroke-width="0.6" stroke-opacity="0.45" />
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="12" fill="url(#elitisBg)" />
+  <rect width="1200" height="320" rx="12" fill="url(#gridPattern)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="11.25" fill="none" stroke="#2A313D" stroke-width="1.5" />
+
+  <!-- Subtle radial accent glows -->
+  <circle cx="1050" cy="70" r="180" fill="#E5484D" fill-opacity="0.09" />
+  <circle cx="190" cy="270" r="140" fill="#2FBF9B" fill-opacity="0.06" />
+
+  <!-- Animated top beam -->
+  <rect x="0" y="0" width="1200" height="3" rx="1.5" fill="#2A313D" />
+  <rect x="-320" y="0" width="320" height="3" rx="1.5" fill="url(#crimsonBeam)">
+    <animate attributeName="x" values="-320;1200" dur="4.2s" repeatCount="indefinite" />
+  </rect>
+
+  <!-- Left Editorial Identity -->
+  <g transform="translate(52, 46)">
+    <rect x="0" y="0" width="290" height="26" rx="13" fill="#1B212C" stroke="#E5484D" stroke-opacity="0.55" stroke-width="1" />
+    <circle cx="16" cy="13" r="4" fill="#2FBF9B" />
+    <text x="28" y="17" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="0.8">POLYGLOT ETL · HIDDEN GEM DISCOVERY</text>
+
+    <text x="0" y="88" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.5">ELITIS</text>
+    <rect x="208" y="48" width="8" height="44" rx="2" fill="#E5484D" />
+    <text x="228" y="84" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700">Engine for Locating Indie Treasures in Steam</text>
+
+    <text x="0" y="126" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" font-weight="400">Pipeline ETL near real-time PostgreSQL 16 + MongoDB 7 dan dasbor Streamlit 4-tab</text>
+    <text x="0" y="149" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" font-weight="400">untuk menyaring 50.872 game Steam menjadi 7.337 hidden gem terverifikasi.</text>
+  </g>
+
+  <!-- Bottom 4 Editorial KPI Cards -->
+  <g transform="translate(52, 222)">
+    <!-- Card 1 -->
+    <g transform="translate(0, 0)">
+      <rect width="260" height="68" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1" />
+      <rect width="260" height="3" rx="1.5" fill="#E5484D" />
+      <text x="16" y="34" fill="#E5484D" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">27.957</text>
+      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Game Kohort Indie (D-1)</text>
+    </g>
+    <!-- Card 2 -->
+    <g transform="translate(278, 0)">
+      <rect width="260" height="68" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1" />
+      <rect width="260" height="3" rx="1.5" fill="#E8B33C" />
+      <text x="16" y="34" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">7.337</text>
+      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Hidden Gem Ditemukan (D-3)</text>
+    </g>
+    <!-- Card 3 -->
+    <g transform="translate(556, 0)">
+      <rect width="260" height="68" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1" />
+      <rect width="260" height="3" rx="1.5" fill="#2FBF9B" />
+      <text x="16" y="34" fill="#2FBF9B" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">10.129.675</text>
+      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Rekomendasi Kohort Bersih</text>
+    </g>
+    <!-- Card 4 -->
+    <g transform="translate(834, 0)">
+      <rect width="262" height="68" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1" />
+      <rect width="262" height="3" rx="1.5" fill="#E8EAED" />
+      <text x="16" y="34" fill="#E8EAED" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">14.306.063</text>
+      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Pengguna Steam Terindeks</text>
+    </g>
+  </g>
+</svg>
