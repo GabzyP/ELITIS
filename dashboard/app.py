@@ -1,5 +1,3 @@
-"""Entry point aplikasi Streamlit ELITIS (navigasi 2 halaman: Monitoring Pipeline & Temukan Game)."""
-
 from __future__ import annotations
 
 from pathlib import Path

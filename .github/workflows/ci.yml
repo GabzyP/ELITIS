@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Tes tanpa database produksi
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Periksa syntax semua modul
+        run: python -m compileall -q etl dashboard tests
+
+      - name: Periksa modul bisa diimpor
+        run: |
+          python -c "import etl.config, etl.enrichment, etl.load, etl.run_etl"
+          python -c "import dashboard.app"
+
+      - name: Jalankan tes enrichment (mock, tanpa database)
+        run: python -m pytest tests/test_enrichment_fallback.py -v
