@@ -9,7 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from dashboard.shared import (  
+from dashboard.shared import (  # noqa: E402, F401
     PLACEHOLDER_IMAGE_SVG,
     PLATFORM_COL_MAP,
     build_recommendation_reason,
@@ -23,58 +23,69 @@ from dashboard.shared import (
     fetch_pg_kpis,
     fetch_pg_live_updates,
     fetch_pg_monthly_trend,
+    fetch_pg_random_hidden_gem,
     fetch_pg_top10,
     filter_and_rank_recommendations,
     render_analytics_panels,
+    render_cloud_mirror_banner,
+    render_hero_section,
+    render_hidden_gems_explorer,
+    render_jelajahi_tab,
+    render_kpi_ribbon,
+    render_kualitas_tab_placeholder,
     render_live_header_status,
+    render_pipeline_tab_content,
     render_recommendation_section,
+    render_ringkasan_tab,
 )
+from etl.config import get_settings  # noqa: E402
+
+TAB_OPTIONS = ["Ringkasan", "Jelajahi Game", "Pipeline", "Kualitas Data"]
 
 
 def main() -> None:
-    """Konfigurasi halaman multipage Streamlit ELITIS dan jalankan halaman aktif."""
+    """Konfigurasi halaman tunggal ELITIS (Hero, Pita KPI, dan 4 Tab Pil)."""
     favicon_path = Path(__file__).resolve().parent / "favicon.ico"
     page_icon: str = str(favicon_path) if favicon_path.exists() else "🎮"
 
     st.set_page_config(
-        page_title="Engine for Locating Indie Treasures in Steam",
+        page_title="ELITIS — Engine for Locating Indie Treasures in Steam",
         page_icon=page_icon,
         layout="wide",
     )
 
-    page = st.navigation(
-        [
-            st.Page(
-                "app_pages/monitoring.py",
-                title="Monitoring Pipeline",
-                icon=":material/monitoring:",
-                url_path="monitoring",
-                default=True,
-                help=(
-                    "Pantau status ETL, KPI cohort Indie, grafik analitik, "
-                    "daftar hidden gems lengkap, Live Updates, dan Log ETL dengan auto-refresh 5 detik."
-                ),
-            ),
-            st.Page(
-                "app_pages/temukan_game.py",
-                title="Temukan Game",
-                icon=":material/sports_esports:",
-                url_path="temukan-game",
-                help=(
-                    "Cari rekomendasi game indie terbaik sesuai tags favorit, "
-                    "batas harga maksimal, dan platform menggunakan skor rule-based D-6."
-                ),
-            ),
-        ],
-        position="top",
-    )
+    cfg = get_settings()
+    refresh_seconds = max(int(cfg.dashboard_refresh_seconds), 1)
+    kpis, kpi_err = fetch_pg_kpis(cfg)
 
-    st.title("Engine for Locating Indie Treasures in Steam")
-    st.caption(
-        "Dasbor penemuan game indie niche berkualitas di Steam berbasis arsitektur hybrid PostgreSQL + MongoDB."
-    )
+    render_hero_section(cfg, kpis)
+    render_kpi_ribbon(cfg, kpis, kpi_err)
 
-    page.run()
+    st.session_state.setdefault("active_tab", "Ringkasan")
+    active_tab = st.segmented_control(
+        "Navigasi",
+        options=TAB_OPTIONS,
+        key="active_tab",
+        label_visibility="collapsed",
+        selection_mode="single",
+    )
+    if not active_tab:
+        active_tab = "Ringkasan"
+
+    st.divider()
+
+    if active_tab == "Ringkasan":
+        render_ringkasan_tab(cfg)
+    elif active_tab == "Jelajahi Game":
+        render_jelajahi_tab(cfg)
+    elif active_tab == "Pipeline":
+        @st.fragment(run_every=refresh_seconds)
+        def _pipeline_fragment() -> None:
+            render_pipeline_tab_content(cfg)
+
+        _pipeline_fragment()
+    elif active_tab == "Kualitas Data":
+        render_kualitas_tab_placeholder()
 
 
 if __name__ == "__main__":

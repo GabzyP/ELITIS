@@ -53,9 +53,21 @@ CLOUD_MIRROR_BANNER_TEXT = (
 )
 
 
+def is_cloud_mode() -> bool:
+    """True bila dashboard berjalan pada cermin cloud (ELITIS_DEPLOYMENT=cloud)."""
+    return os.getenv("ELITIS_DEPLOYMENT") == "cloud"
+
+
+def format_id_int(value: int | float | None) -> str:
+    """Format bilangan bulat dengan pemisah ribuan titik ala Indonesia (mis. 27.957)."""
+    if value is None:
+        return "0"
+    return f"{int(round(float(value))):,}".replace(",", ".")
+
+
 def render_cloud_mirror_banner() -> None:
     """Tampilkan label penanda cermin cloud bila berjalan dalam mode cloud."""
-    if os.getenv("ELITIS_DEPLOYMENT") == "cloud":
+    if is_cloud_mode():
         st.info(CLOUD_MIRROR_BANNER_TEXT)
 
 
@@ -463,6 +475,41 @@ def fetch_pg_live_updates(cfg: Settings, limit: int = 20) -> tuple[dict[str, Any
             conn.close()
 
 
+def fetch_pg_random_hidden_gem(cfg: Settings) -> tuple[dict[str, Any] | None, str | None]:
+    """Ambil satu baris hidden gem acak dari `game_stats` (ORDER BY random() LIMIT 1)."""
+    conn = None
+    try:
+        conn = get_pg_connection(cfg)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    app_id, title, positive_ratio::float, total_reviews,
+                    price_usd::float, total_recommendations, win, mac, linux
+                FROM game_stats
+                WHERE is_hidden_gem = TRUE
+                ORDER BY random()
+                LIMIT 1;
+                """
+            )
+            row = cur.fetchone()
+            if row is None:
+                return None, None
+            cols = [desc[0] for desc in cur.description]
+        rec = dict(zip(cols, row))
+        rec["app_id"] = int(rec["app_id"])
+        rec["positive_ratio"] = float(rec["positive_ratio"] or 0.0)
+        rec["total_reviews"] = int(rec["total_reviews"] or 0)
+        rec["price_usd"] = float(rec["price_usd"] or 0.0)
+        rec["total_recommendations"] = int(rec["total_recommendations"] or 0)
+        return rec, None
+    except Exception as exc:
+        return None, f"PostgreSQL Hidden Gem Acak gagal dimuat ({type(exc).__name__}: {exc})"
+    finally:
+        if conn is not None:
+            conn.close()
+
+
 def fetch_mongo_cohort_metadata(
     cfg: Settings,
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -601,6 +648,59 @@ def compute_tag_saturation_df(
     return df
 
 
+def compute_top_categories_and_gems(
+    tag_agg: list[dict[str, Any]],
+    games_df: pd.DataFrame,
+    top_n: int = 8,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Hitung kategori tag teratas (tanpa 'Indie') dan hidden gem terbaik per kategori."""
+    if not tag_agg or games_df.empty:
+        return [], []
+
+    hg_df = games_df[games_df["is_hidden_gem"] == True].copy()  # noqa: E712
+    hg_by_app: dict[int, dict[str, Any]] = {}
+    for row in hg_df.itertuples(index=False):
+        aid = int(row.app_id)
+        hg_by_app[aid] = {
+            "app_id": aid,
+            "title": str(row.title),
+            "positive_ratio": float(row.positive_ratio or 0.0),
+            "total_reviews": int(row.total_reviews or 0),
+            "price_usd": float(row.price_usd or 0.0),
+            "total_recommendations": int(row.total_recommendations or 0),
+            "win": bool(row.win),
+            "mac": bool(row.mac),
+            "linux": bool(row.linux),
+        }
+
+    top_categories: list[dict[str, Any]] = []
+    best_per_category: list[dict[str, Any]] = []
+
+    for entry in tag_agg:
+        tag_name = str(entry["_id"])
+        if tag_name == "Indie":
+            continue
+        game_count = int(entry.get("game_count", 0))
+        app_ids = [int(aid) for aid in (entry.get("app_ids") or [])]
+
+        top_categories.append({"tag": tag_name, "game_count": game_count})
+
+        matching_gems = [hg_by_app[aid] for aid in app_ids if aid in hg_by_app]
+        if matching_gems:
+            matching_gems.sort(
+                key=lambda g: (-g["positive_ratio"], -g["total_reviews"], g["app_id"])
+            )
+            best_gem = dict(matching_gems[0])
+            best_gem["category"] = tag_name
+            best_gem["category_count"] = game_count
+            best_per_category.append(best_gem)
+
+        if len(top_categories) >= top_n:
+            break
+
+    return top_categories, best_per_category
+
+
 # ---------------------------------------------------------------------------
 # Caching ringan (maksimal DASHBOARD_REFRESH_SECONDS sesuai DB-01)
 # ---------------------------------------------------------------------------
@@ -705,7 +805,7 @@ def _render_game_card(
 
 
 def render_recommendation_section(cfg: Settings) -> None:
-    """Mode Temukan Game Untukmu (REC-01..REC-06) tanpa auto-refresh; state bertahan lintas halaman."""
+    """Mode Temukan Game Untukmu (REC-01..REC-06) tanpa auto-refresh; state bertahan lintas tab."""
     st.subheader("Temukan Game Untukmu")
 
     bucket = _current_ttl_bucket(cfg)
@@ -722,11 +822,17 @@ def render_recommendation_section(cfg: Settings) -> None:
 
     ordered_tags: list[str] = mongo_meta["ordered_tags"]
 
+    st.session_state.setdefault("explore_search_query", "")
     st.session_state.setdefault("rec_selected_tags", [])
     st.session_state.setdefault("rec_max_price", None)
     st.session_state.setdefault("rec_platforms", ["Windows"])
 
     with st.container(border=True):
+        keyword_query = st.text_input(
+            "Kata kunci judul game atau tag (opsional)",
+            key="explore_search_query",
+            placeholder="Ketik judul atau tag, mis. Monaco, Stealth, Roguelike...",
+        ).strip()
         col1, col2, col3 = st.columns([2.2, 1.0, 1.3])
         with col1:
             selected_tags = st.multiselect(
@@ -756,8 +862,19 @@ def render_recommendation_section(cfg: Settings) -> None:
                 placeholder="Semua platform",
             )
 
+    filtered_source_df = games_df
+    if keyword_query:
+        kw_lower = keyword_query.lower()
+        tags_by_app: dict[int, list[str]] = mongo_meta["tags_by_app"]
+        match_mask = [
+            (kw_lower in str(row.title).lower())
+            or any(kw_lower in str(t).lower() for t in tags_by_app.get(int(row.app_id), []))
+            for row in games_df.itertuples(index=False)
+        ]
+        filtered_source_df = games_df[match_mask]
+
     ranked = filter_and_rank_recommendations(
-        games_df,
+        filtered_source_df,
         mongo_meta["tags_by_app"],
         selected_tags=selected_tags,
         max_price=max_price,
@@ -1114,3 +1231,558 @@ def render_analytics_panels(cfg: Settings) -> None:
                 st.info("Belum ada data pada tabel `live_updates`.")
             else:
                 st.dataframe(live_df, width="stretch", hide_index=True)
+
+
+# ---------------------------------------------------------------------------
+# Struktur Tampilan Baru: Hero, Pita KPI, dan 4 Tab Pil
+# ---------------------------------------------------------------------------
+
+
+def _on_hero_search_submit() -> None:
+    query = str(st.session_state.get("hero_search_input") or "").strip()
+    if query:
+        st.session_state["explore_search_query"] = query
+        st.session_state["active_tab"] = "Jelajahi Game"
+
+
+def _on_select_category_tag(tag_name: str) -> None:
+    st.session_state["rec_selected_tags"] = [tag_name]
+    st.session_state["explore_search_query"] = ""
+    st.session_state["active_tab"] = "Jelajahi Game"
+
+
+def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
+    """Render bagian Hero (selalu tampil di atas tab), kotak cari, tombol Hidden Gem Acak, dan strip status."""
+    render_cloud_mirror_banner()
+
+    total_games_text = (
+        format_id_int(kpis["total_games"]) if kpis is not None else "27.957"
+    )
+
+    st.markdown(
+        f"""
+        <div class="elitis-hero">
+            <div class="elitis-hero-badge">STEAM INDIE DISCOVERY ENGINE</div>
+            <h1 class="elitis-hero-title">ELITIS</h1>
+            <div class="elitis-hero-subtitle">Engine for Locating Indie Treasures in Steam</div>
+            <p class="elitis-hero-tagline">
+                Menemukan game indie niche berkualitas dari <strong>{total_games_text}</strong> game indie Steam yang dianalisis.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col_search, col_btn = st.columns([3.2, 1.2], vertical_alignment="bottom")
+    with col_search:
+        st.text_input(
+            "Cari game atau tag...",
+            key="hero_search_input",
+            label_visibility="collapsed",
+            placeholder="Cari game atau tag...",
+            on_change=_on_hero_search_submit,
+        )
+    with col_btn:
+        if st.button(
+            "Hidden Gem Acak",
+            type="primary",
+            key="btn_random_hidden_gem",
+            width="stretch",
+        ):
+            gem, gem_err = fetch_pg_random_hidden_gem(cfg)
+            if gem_err:
+                st.session_state["random_hidden_gem_err"] = gem_err
+                st.session_state["random_hidden_gem"] = None
+            else:
+                st.session_state["random_hidden_gem_err"] = None
+                if gem is not None:
+                    media_map, _ = fetch_mongo_media_map(cfg, [gem["app_id"]])
+                    gem["media_doc"] = (media_map or {}).get(gem["app_id"])
+                st.session_state["random_hidden_gem"] = gem
+
+    if st.session_state.get("random_hidden_gem_err"):
+        st.error(st.session_state["random_hidden_gem_err"])
+
+    random_gem = st.session_state.get("random_hidden_gem")
+    if isinstance(random_gem, dict):
+        media_doc = random_gem.get("media_doc")
+        header_url = ""
+        if isinstance(media_doc, dict) and media_doc.get("status") == "ok":
+            header_url = str(media_doc.get("header_image_url") or "").strip()
+        img_src = header_url if header_url else PLACEHOLDER_IMAGE_SVG
+        store_url = (
+            str(media_doc.get("store_url")).strip()
+            if isinstance(media_doc, dict) and media_doc.get("store_url")
+            else f"https://store.steampowered.com/app/{random_gem['app_id']}/"
+        )
+        price_str = (
+            "Gratis"
+            if float(random_gem["price_usd"]) == 0.0
+            else f"${float(random_gem['price_usd']):.2f}"
+        )
+
+        with st.container(border=True):
+            c_img, c_info, c_act = st.columns([1.2, 3.0, 1.0], vertical_alignment="center")
+            with c_img:
+                st.image(img_src, alt=random_gem["title"], width="stretch")
+            with c_info:
+                st.markdown(":red-badge[Hidden Gem Acak]")
+                st.markdown(f"### {random_gem['title']}")
+                st.caption(
+                    f"Positive Ratio: **{random_gem['positive_ratio'] * 100:.1f}%** | "
+                    f"Reviews: **{int(random_gem['total_reviews']):,}** | "
+                    f"Harga: **{price_str}**"
+                )
+            with c_act:
+                st.link_button("Steam", store_url, width="stretch")
+                if st.button("Tutup", key="btn_close_random_gem", width="stretch"):
+                    st.session_state["random_hidden_gem"] = None
+                    st.rerun()
+
+    render_live_header_status(cfg)
+
+
+def render_kpi_ribbon(
+    cfg: Settings,
+    kpis: dict[str, Any] | None,
+    kpi_err: str | None,
+) -> None:
+    """Render pita 4 KPI utama dengan angka dari query PostgreSQL dan batas D-4."""
+    if kpi_err or kpis is None:
+        st.error(kpi_err or "Gagal memuat KPI dari PostgreSQL.")
+        return
+
+    c1, c2, c3, c4 = st.columns(4)
+    cards = [
+        (
+            c1,
+            "kpi-red",
+            format_id_int(kpis["total_games"]),
+            "game indie dianalisis",
+            f"Rata-rata positif {kpis['avg_positive_ratio'] * 100:.2f}%",
+        ),
+        (
+            c2,
+            "kpi-teal",
+            format_id_int(kpis["hidden_gem_count"]),
+            "hidden gem ditemukan",
+            "Rasio ≥ 80% & review < median",
+        ),
+        (
+            c3,
+            "kpi-gold",
+            format_id_int(kpis["median_total_reviews"]),
+            "median ulasan cohort",
+            "Ambang batas D-2",
+        ),
+        (
+            c4,
+            "kpi-blue",
+            format_id_int(cfg.tracked_limit),
+            "game terlacak live",
+            "Prioritas pantauan Steam (D-4)",
+        ),
+    ]
+    for col, cls_name, val, label, sub in cards:
+        with col:
+            st.markdown(
+                f"""
+                <div class="elitis-kpi-card {cls_name}">
+                    <div class="elitis-kpi-value">{val}</div>
+                    <div class="elitis-kpi-label">{label}</div>
+                    <div class="elitis-kpi-sub">{sub}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def render_ringkasan_tab(cfg: Settings) -> None:
+    """Tab Ringkasan: kategori tag teratas dan hidden gem terbaik per kategori."""
+    bucket = _current_ttl_bucket(cfg)
+    games_df, pg_err = _cached_game_stats(bucket)
+    mongo_meta, mongo_err = _cached_cohort_metadata(bucket)
+
+    if pg_err:
+        st.error(pg_err)
+    if mongo_err:
+        st.error(mongo_err)
+    if pg_err or mongo_err or games_df is None or mongo_meta is None:
+        st.warning("Tab Ringkasan membutuhkan PostgreSQL dan MongoDB aktif.")
+        return
+
+    top_categories, best_per_category = compute_top_categories_and_gems(
+        mongo_meta["tag_agg"], games_df, top_n=8
+    )
+
+    st.subheader("Kategori tag teratas")
+    st.caption("Agregasi langsung tag pada `game_metadata` cohort Indie (tag 'Indie' dikecualikan).")
+    if not top_categories:
+        st.info("Belum ada kategori tag.")
+    else:
+        for start in range(0, len(top_categories), 4):
+            cols = st.columns(4)
+            for idx, cat in enumerate(top_categories[start : start + 4]):
+                with cols[idx]:
+                    with st.container(border=True):
+                        st.markdown(f"#### {cat['tag']}")
+                        st.markdown(
+                            f"**{format_id_int(cat['game_count'])}** game cohort"
+                        )
+                        st.button(
+                            "Jelajahi tag",
+                            key=f"cat_btn_{start + idx}_{cat['tag']}",
+                            width="stretch",
+                            on_click=_on_select_category_tag,
+                            args=(cat["tag"],),
+                        )
+
+    st.divider()
+    st.subheader("Hidden gem terbaik per kategori")
+    st.caption(
+        "Satu hidden gem dengan `positive_ratio` tertinggi lalu `total_reviews` tertinggi pada tiap kategori teratas."
+    )
+    if not best_per_category:
+        st.info("Belum ada hidden gem per kategori yang ditemukan.")
+        return
+
+    media_map, media_err = fetch_mongo_media_map(
+        cfg, [int(item["app_id"]) for item in best_per_category]
+    )
+    if media_err:
+        st.warning(f"Media Steam gagal dimuat ({media_err}); menampilkan placeholder.")
+        media_map = {}
+
+    for start in range(0, len(best_per_category), 2):
+        cols = st.columns(2)
+        for idx, gem in enumerate(best_per_category[start : start + 2]):
+            aid = int(gem["app_id"])
+            media = (media_map or {}).get(aid)
+            header_url = ""
+            if media and media.get("status") == "ok":
+                header_url = str(media.get("header_image_url") or "").strip()
+            img_src = header_url if header_url else PLACEHOLDER_IMAGE_SVG
+            store_url = (
+                str(media.get("store_url")).strip()
+                if media and media.get("store_url")
+                else f"https://store.steampowered.com/app/{aid}/"
+            )
+            price_str = (
+                "Gratis" if gem["price_usd"] == 0.0 else f"${gem['price_usd']:.2f}"
+            )
+            with cols[idx]:
+                with st.container(border=True):
+                    c_img, c_body = st.columns([1.15, 2.0], vertical_alignment="top")
+                    with c_img:
+                        st.image(img_src, alt=gem["title"], width="stretch")
+                    with c_body:
+                        st.markdown(f":orange-badge[{gem['category']}]")
+                        st.markdown(f"**{gem['title']}**")
+                        st.caption(
+                            f"Ratio: **{gem['positive_ratio'] * 100:.1f}%** | "
+                            f"Reviews: **{gem['total_reviews']:,}** | "
+                            f"Harga: **{price_str}**"
+                        )
+                        st.link_button("Lihat di Steam", store_url)
+
+
+def render_hidden_gems_explorer(cfg: Settings) -> None:
+    """Daftar lengkap Hidden Gems terpaginasi (7.337 game / 367 halaman)."""
+    st.subheader("Daftar Hidden Gems Lengkap (Terpaginasi)")
+    page_size = 20
+    if "hg_page_input" not in st.session_state:
+        st.session_state["hg_page_input"] = 1
+
+    hg_res, hg_err = fetch_pg_hidden_gems_page(
+        cfg, page=int(st.session_state["hg_page_input"]), page_size=page_size
+    )
+    if hg_err or hg_res is None:
+        st.error(hg_err or "Gagal memuat daftar hidden gems.")
+        return
+
+    hg_df, hg_total = hg_res
+    total_pages = max((hg_total + page_size - 1) // page_size, 1)
+    if st.session_state["hg_page_input"] > total_pages:
+        st.session_state["hg_page_input"] = total_pages
+    p_col1, p_col2, _ = st.columns([1.2, 2, 3])
+    with p_col1:
+        current_page = int(
+            st.number_input(
+                "Halaman",
+                min_value=1,
+                max_value=total_pages,
+                step=1,
+                key="hg_page_input",
+                persist_state="session",
+            )
+        )
+    with p_col2:
+        st.caption(
+            f"Total **{hg_total:,}** hidden gem | Halaman **{current_page}** dari **{total_pages}**"
+        )
+
+    if hg_df.empty:
+        st.info("Belum ada hidden gem.")
+        return
+
+    media_map, media_err = fetch_mongo_media_map(
+        cfg, [int(aid) for aid in hg_df["app_id"].tolist()]
+    )
+    if media_err:
+        st.warning(f"Foto dari MongoDB game_media tidak tersedia ({media_err}).")
+        media_map = {}
+
+    for row in hg_df.itertuples(index=False):
+        aid = int(row.app_id)
+        media = (media_map or {}).get(aid)
+        thumb = (
+            str(media.get("header_image_url")).strip()
+            if media and media.get("status") == "ok" and media.get("header_image_url")
+            else PLACEHOLDER_IMAGE_SVG
+        )
+        store_url = (
+            str(media.get("store_url")).strip()
+            if media and media.get("store_url")
+            else f"https://store.steampowered.com/app/{aid}/"
+        )
+        c_img, c_info, c_link = st.columns([1.0, 3.2, 1.0], vertical_alignment="center")
+        with c_img:
+            st.image(thumb, alt=row.title, width="stretch")
+        with c_info:
+            price_str = "Gratis" if row.price_usd == 0 else f"${row.price_usd:.2f}"
+            st.markdown(
+                f"**{row.title}** (`app_id`: {aid}) — "
+                f"Positive Ratio: **{row.positive_ratio * 100:.2f}%** | "
+                f"Reviews: **{int(row.total_reviews):,}** | "
+                f"Harga: **{price_str}** | "
+                f"Recommendations: **{int(row.total_recommendations):,}**"
+            )
+        with c_link:
+            st.link_button("Steam", store_url)
+
+
+def render_jelajahi_tab(cfg: Settings) -> None:
+    """Tab Jelajahi Game: mode rekomendasi D-6 + penjelajah hidden gems terpaginasi."""
+    render_recommendation_section(cfg)
+    st.divider()
+    render_hidden_gems_explorer(cfg)
+
+
+def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = False) -> None:
+    """Tab Pipeline: (opsional corong di Tahap B), analitik, tren + top 10, Log ETL, dan Live Updates."""
+    del include_funnel
+    cloud_mode = is_cloud_mode()
+
+    # 1. Saturasi Tags + Harga vs Positive Ratio
+    st.subheader("Saturasi Tags & Harga vs Positive Ratio")
+    col_tags, col_price = st.columns(2)
+
+    games_df, pg_games_err = fetch_pg_game_stats(cfg)
+    mongo_meta, mongo_err = fetch_mongo_cohort_metadata(cfg)
+
+    with col_tags:
+        st.markdown("**Saturasi Tags Niche (MongoDB `$unwind` + PG `positive_ratio`)**")
+        if mongo_err or mongo_meta is None:
+            st.error(mongo_err or "MongoDB tags tidak tersedia.")
+        elif pg_games_err or games_df is None:
+            st.error(pg_games_err or "Data positive_ratio dari PostgreSQL tidak tersedia.")
+        else:
+            ratio_by_app = dict(
+                zip(games_df["app_id"].astype(int), games_df["positive_ratio"].astype(float))
+            )
+            sat_df = compute_tag_saturation_df(mongo_meta["tag_agg"], ratio_by_app)
+            if sat_df.empty:
+                st.info("Belum ada data saturasi tag.")
+            else:
+                fig_tags = px.scatter(
+                    sat_df,
+                    x="game_count",
+                    y="avg_positive_ratio",
+                    color="niche_berkualitas",
+                    hover_name="tag",
+                    labels={
+                        "game_count": "Jumlah Game pada Tag",
+                        "avg_positive_ratio": "Rata-rata Positive Ratio",
+                        "niche_berkualitas": "Niche Volume Kecil & Berkualitas",
+                    },
+                    color_discrete_map={True: "#2FBF9B", False: "#64748b"},
+                    height=380,
+                )
+                fig_tags.add_hline(y=0.80, line_dash="dash", line_color="#2FBF9B")
+                fig_tags.update_yaxes(tickformat=".0%")
+                fig_tags.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+                st.plotly_chart(fig_tags, width="stretch")
+                st.caption(
+                    "Tag 'Indie' dikecualikan karena dimiliki seluruh cohort. "
+                    "Titik hijau menandai tag bervolume kecil–menengah dengan rata-rata positive ratio ≥ 80%."
+                )
+
+    with col_price:
+        st.markdown("**Harga (USD) vs Positive Ratio**")
+        if pg_games_err or games_df is None:
+            st.error(pg_games_err or "PostgreSQL tidak tersedia.")
+        else:
+            fig_price = go.Figure()
+            non_hg = games_df[~games_df["is_hidden_gem"]]
+            hg = games_df[games_df["is_hidden_gem"]]
+            fig_price.add_trace(
+                go.Scattergl(
+                    x=non_hg["price_usd"],
+                    y=non_hg["positive_ratio"],
+                    mode="markers",
+                    name="Non-Hidden Gem",
+                    text=non_hg["title"],
+                    marker=dict(size=4, color="#64748b", opacity=0.45),
+                )
+            )
+            fig_price.add_trace(
+                go.Scattergl(
+                    x=hg["price_usd"],
+                    y=hg["positive_ratio"],
+                    mode="markers",
+                    name="Hidden Gem (D-3)",
+                    text=hg["title"],
+                    marker=dict(size=5, color="#2FBF9B", opacity=0.75),
+                )
+            )
+            max_x = max(float(games_df["price_usd"].max()), 10.0)
+            fig_price.add_shape(
+                type="rect",
+                x0=0,
+                x1=max_x,
+                y0=0.80,
+                y1=1.0,
+                line=dict(color="#2FBF9B", width=2, dash="dash"),
+            )
+            fig_price.add_annotation(
+                x=max_x * 0.98,
+                y=0.98,
+                text="Zona Hidden Gem (ratio ≥ 80% & reviews < median)",
+                showarrow=False,
+                xanchor="right",
+                font=dict(color="#2FBF9B", size=11),
+            )
+            fig_price.update_layout(
+                xaxis_title="Harga (USD)",
+                yaxis_title="Positive Ratio",
+                yaxis=dict(tickformat=".0%", range=[0, 1.05]),
+                height=380,
+                margin=dict(l=10, r=10, t=20, b=10),
+            )
+            st.plotly_chart(fig_price, width="stretch")
+
+    st.divider()
+
+    # 2. Tren Rekomendasi + Top 10
+    st.subheader("Tren Rekomendasi & Top 10 Game")
+    col_trend, col_top10 = st.columns(2)
+
+    with col_trend:
+        st.markdown("**Tren Jumlah Rekomendasi per Bulan**")
+        trend_df, trend_err = fetch_pg_monthly_trend(cfg)
+        if trend_err or trend_df is None:
+            st.error(trend_err or "Gagal memuat tren rekomendasi.")
+        elif trend_df.empty:
+            st.info("Belum ada data rekomendasi pada tabel `recommendations`.")
+        else:
+            fig_trend = px.area(
+                trend_df,
+                x="month",
+                y="total_recommendations",
+                labels={"month": "Bulan", "total_recommendations": "Jumlah Rekomendasi"},
+                height=360,
+            )
+            fig_trend.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+            st.plotly_chart(fig_trend, width="stretch")
+            if cloud_mode:
+                st.caption(
+                    "Catatan cermin cloud: grafik ini dihitung dari sampel sistematis ±2,5% "
+                    "tabel `recommendations` (review_id % 40 = 0), bukan 10.129.675 baris penuh."
+                )
+
+    with col_top10:
+        st.markdown("**Top 10 Game Indie (`total_recommendations` Terbanyak)**")
+        top10_df, top10_err = fetch_pg_top10(cfg)
+        if top10_err or top10_df is None:
+            st.error(top10_err or "Gagal memuat Top 10 game.")
+        elif top10_df.empty:
+            st.info("Belum ada data Top 10 game.")
+        else:
+            fig_top = px.bar(
+                top10_df.sort_values("total_recommendations", ascending=True),
+                x="total_recommendations",
+                y="title",
+                orientation="h",
+                labels={"total_recommendations": "Total Recommendations", "title": "Game"},
+                height=360,
+            )
+            fig_top.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+            st.plotly_chart(fig_top, width="stretch")
+
+    st.divider()
+
+    # 3. Log ETL & Live Updates
+    st.subheader("Log ETL & Live Updates")
+    col_logs, col_live = st.columns(2)
+
+    with col_logs:
+        st.markdown("**Log ETL Terakhir per Tahap (MongoDB `etl_logs`)**")
+        logs_data, logs_err = fetch_mongo_etl_logs(cfg)
+        if logs_err or logs_data is None:
+            st.error(logs_err or "Gagal memuat log ETL.")
+        elif not logs_data["latest_per_stage"]:
+            st.info("Belum ada catatan di koleksi `etl_logs`.")
+        else:
+            logs_df = pd.DataFrame(
+                [
+                    {
+                        "stage": doc.get("stage"),
+                        "status": doc.get("status"),
+                        "rows_read": doc.get("rows_read"),
+                        "rows_loaded": doc.get("rows_loaded"),
+                        "rows_discarded": doc.get("rows_discarded"),
+                        "finished_at": _format_dt(doc.get("finished_at")),
+                        "notes": doc.get("notes", ""),
+                    }
+                    for doc in logs_data["latest_per_stage"]
+                ]
+            )
+            st.dataframe(logs_df, width="stretch", hide_index=True)
+            if cloud_mode:
+                st.caption(
+                    "Catatan cermin cloud: `etl_logs` di Atlas merupakan salinan log eksekusi pipeline penuh dari produksi lokal."
+                )
+
+    with col_live:
+        st.markdown("**Live Updates (Sinkron Polling & Perubahan Harga Terakhir)**")
+        logs_data, logs_err = fetch_mongo_etl_logs(cfg)
+        if logs_err:
+            st.warning(f"Waktu sinkron dari MongoDB tidak tersedia ({logs_err}).")
+        elif logs_data and logs_data["latest_polling"]:
+            poll_doc = logs_data["latest_polling"]
+            st.caption(
+                f"Waktu sinkron polling terakhir: **{_format_dt(poll_doc.get('finished_at'))}** "
+                f"(status: `{poll_doc.get('status')}`)"
+            )
+        else:
+            st.caption("Waktu sinkron polling terakhir: belum ada run polling.")
+
+        live_res, live_err = fetch_pg_live_updates(cfg, limit=20)
+        if live_err or live_res is None:
+            st.error(live_err or "Gagal memuat `live_updates` dari PostgreSQL.")
+        else:
+            live_df = live_res["df"]
+            st.caption(
+                f"Total observasi di `live_updates`: **{live_res['total_observations']:,}** "
+                f"pada **{live_res['distinct_apps']:,}** game."
+            )
+            if live_df.empty:
+                st.info("Belum ada data pada tabel `live_updates`.")
+            else:
+                st.dataframe(live_df, width="stretch", hide_index=True)
+
+
+def render_kualitas_tab_placeholder() -> None:
+    """Placeholder sementara tab Kualitas Data (diisi lengkap pada Tahap B)."""
+    st.subheader("Kualitas data, apa adanya")
+    st.info("Ringkasan kelengkapan kolom, uji konsistensi, dan keterbatasan data akan dimuat pada Tahap B.")
