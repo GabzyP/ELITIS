@@ -1568,9 +1568,59 @@ def render_jelajahi_tab(cfg: Settings) -> None:
     render_hidden_gems_explorer(cfg)
 
 
-def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = False) -> None:
-    """Tab Pipeline: (opsional corong di Tahap B), analitik, tren + top 10, Log ETL, dan Live Updates."""
-    del include_funnel
+def render_pipeline_funnel() -> None:
+    """Corong pipeline ETL berupa batang horizontal CSS dari angka terverifikasi etl_logs produksi."""
+    st.subheader("Corong Pipeline ETL (Produksi Terverifikasi)")
+    st.caption(
+        "Ringkasan jumlah baris yang masuk dan lolos filter di setiap tahap pipeline utama (`etl_logs`)."
+    )
+    funnel_stages = [
+        (
+            "Metadata (MongoDB)",
+            54.96,
+            "50.872 dokumen dibaca → 27.957 game cohort Indie (54,96%)",
+            "22.915 game non-Indie berada di luar cohort D-1.",
+        ),
+        (
+            "Users (PostgreSQL)",
+            99.99999,
+            "14.306.064 dibaca → 14.306.063 dimuat (1 dibuang: user_id tidak valid)",
+            "Tingkat kelolosan 99,99999%.",
+        ),
+        (
+            "Recommendations (PostgreSQL)",
+            24.61,
+            "41.154.794 dibaca → 10.129.675 dimuat (31.025.119 dibuang: 31.025.097 di luar cohort, 22 user tidak ditemukan, 0 game tidak ditemukan)",
+            "24,61% rekomendasi masuk ke cohort Indie.",
+        ),
+    ]
+    bars_html = []
+    for title, pct, summary, note in funnel_stages:
+        bars_html.append(
+            f"""
+            <div class="elitis-bar-row">
+                <div class="elitis-bar-head">
+                    <span class="elitis-bar-title">{title}</span>
+                    <span class="elitis-bar-pct">{pct:.2f}%</span>
+                </div>
+                <div class="elitis-bar-track">
+                    <div class="elitis-bar-fill elitis-funnel-fill" style="width: {pct:.2f}%;"></div>
+                </div>
+                <div class="elitis-bar-meta">{summary} · {note}</div>
+            </div>
+            """
+        )
+    st.markdown(
+        f'<div class="elitis-panel-box">{"".join(bars_html)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> None:
+    """Tab Pipeline: corong ETL, analitik, tren + top 10, Log ETL, dan Live Updates."""
+    if include_funnel:
+        render_pipeline_funnel()
+        st.divider()
     cloud_mode = is_cloud_mode()
 
     # 1. Saturasi Tags + Harga vs Positive Ratio
@@ -1782,7 +1832,83 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = False) -> 
                 st.dataframe(live_df, width="stretch", hide_index=True)
 
 
-def render_kualitas_tab_placeholder() -> None:
-    """Placeholder sementara tab Kualitas Data (diisi lengkap pada Tahap B)."""
+def _completeness_color(pct: float) -> str:
+    if pct >= 80.0:
+        return "#2FBF9B"
+    if pct >= 30.0:
+        return "#E8B33C"
+    return "#E5484D"
+
+
+def render_kualitas_data_tab(cfg: Settings) -> None:
+    """Tab Kualitas Data: kelengkapan kolom, tabel konsistensi, dan keterbatasan data."""
+    del cfg
     st.subheader("Kualitas data, apa adanya")
-    st.info("Ringkasan kelengkapan kolom, uji konsistensi, dan keterbatasan data akan dimuat pada Tahap B.")
+    if is_cloud_mode():
+        st.caption(
+            "Catatan cermin cloud: metrik audit di bawah berasal dari verifikasi database produksi penuh; "
+            "tabel `recommendations` dan `users` di cermin cloud berisi sampel sistematis ±2,5%."
+        )
+
+    st.markdown("#### Kelengkapan per Kolom")
+    completeness_rows = [
+        ("Deskripsi game", 79.61, "79,61%"),
+        ("Kolom helpful", 100.0, "100%"),
+        ("Kolom funny", 100.0, "100%"),
+        ("Jam dimainkan (hours_played)", 100.0, "100%"),
+        ("Tanggal rilis", 100.0, "100%"),
+    ]
+    comp_html = []
+    for label, pct, pct_text in completeness_rows:
+        color = _completeness_color(pct)
+        comp_html.append(
+            f"""
+            <div class="elitis-bar-row">
+                <div class="elitis-bar-head">
+                    <span class="elitis-bar-title">{label}</span>
+                    <span class="elitis-bar-pct" style="color: {color};">{pct_text}</span>
+                </div>
+                <div class="elitis-bar-track">
+                    <div class="elitis-bar-fill" style="width: {pct:.2f}%; background: {color};"></div>
+                </div>
+            </div>
+            """
+        )
+    st.markdown(
+        f'<div class="elitis-panel-box">{"".join(comp_html)}</div>',
+        unsafe_allow_html=True,
+    )
+    st.caption("Warna indikator: hijau ≥ 80%, emas 30–79%, merah < 30%.")
+
+    st.divider()
+    st.markdown("#### Tabel Konsistensi")
+    consistency_df = pd.DataFrame(
+        [
+            {"Pemeriksaan": "Duplikat review_id", "Jumlah": "0", "Status": "Baik"},
+            {"Pemeriksaan": "Rekomendasi tanpa game (orphan)", "Jumlah": "0", "Status": "Baik"},
+            {"Pemeriksaan": "Hidden gem melanggar definisi", "Jumlah": "0", "Status": "Baik"},
+            {
+                "Pemeriksaan": "Rasio minimum hidden gem",
+                "Jumlah": "0,8000 (tepat di ambang D-3)",
+                "Status": "Baik",
+            },
+            {
+                "Pemeriksaan": "Ulasan maksimum hidden gem",
+                "Jumlah": "45 (< median 46)",
+                "Status": "Baik",
+            },
+        ]
+    )
+    st.dataframe(consistency_df, width="stretch", hide_index=True)
+
+    st.divider()
+    st.markdown("#### Keterbatasan data")
+    with st.container(border=True):
+        st.markdown(
+            "- **Metadata tags kosong pada beberapa game populer:** sebagian game terkenal "
+            "(seperti *RimWorld*, *Stardew Valley*, *Terraria*, dan *Hades*) memiliki `tags` kosong "
+            "di berkas metadata sumber Kaggle sehingga berada di luar cohort D-1.\n"
+            "- **Steam Store API `appdetails` tidak menyediakan `recommendations`:** "
+            "respons `appdetails` mengembalikan `recommendations = null` untuk game D-4 yang dilacak, "
+            "sehingga live polling hanya melacak harga."
+        )

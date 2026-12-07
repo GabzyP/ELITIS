@@ -32,7 +32,7 @@ from dashboard.shared import (  # noqa: E402, F401
     render_hidden_gems_explorer,
     render_jelajahi_tab,
     render_kpi_ribbon,
-    render_kualitas_tab_placeholder,
+    render_kualitas_data_tab,
     render_live_header_status,
     render_pipeline_tab_content,
     render_recommendation_section,
@@ -85,7 +85,7 @@ def main() -> None:
 
         _pipeline_fragment()
     elif active_tab == "Kualitas Data":
-        render_kualitas_tab_placeholder()
+        render_kualitas_data_tab(cfg)
 
 
 if __name__ == "__main__":
