@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime, timezone
+import html
 import io
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any
 
@@ -40,6 +42,8 @@ PLACEHOLDER_IMAGE_SVG = (
     "fill='%238b98a5' font-family='sans-serif' font-size='18'>Media Tidak Tersedia</text>"
     "</svg>"
 )
+
+STEAM_CDN_HEADER_URL = "https://cdn.akamai.steamstatic.com/steam/apps/{app_id}/header.jpg"
 
 PLATFORM_COL_MAP = {
     "Windows": "win",
@@ -97,6 +101,58 @@ def _html(markup: str) -> None:
     """Render HTML/CSS via st.markdown tanpa artefak code-block CommonMark (>=4 spasi / baris kosong)."""
     cleaned = "\n".join(line.lstrip() for line in markup.splitlines() if line.strip())
     st.markdown(cleaned, unsafe_allow_html=True)
+
+
+def resolve_game_image_url(
+    app_id: int,
+    media_doc: dict[str, Any] | None = None,
+) -> str:
+    """Selesaikan URL header game: utamakan `game_media`, fallback on-demand ke Steam CDN."""
+    if isinstance(media_doc, dict) and media_doc.get("status") == "ok":
+        header_url = str(media_doc.get("header_image_url") or "").strip()
+        if header_url:
+            return header_url
+    return STEAM_CDN_HEADER_URL.format(app_id=int(app_id))
+
+
+def _game_title_initials(title: str) -> str:
+    tokens = re.findall(r"[A-Za-z0-9]+", str(title or ""))
+    if not tokens:
+        return "IG"
+    if len(tokens) == 1:
+        return tokens[0][:2].upper()
+    return (tokens[0][0] + tokens[1][0]).upper()
+
+
+def render_game_image(
+    app_id: int,
+    title: str,
+    media_doc: dict[str, Any] | None = None,
+) -> None:
+    """Render header game via <img> lazy CDN dengan fallback inline SVG/CSS onerror tanpa beban server."""
+    aid = int(app_id)
+    safe_title = html.escape(str(title or f"App {aid}"), quote=True)
+    safe_url = html.escape(resolve_game_image_url(aid, media_doc), quote=True)
+    initials = html.escape(_game_title_initials(str(title or "")), quote=True)
+
+    markup = (
+        f'<div class="elitis-game-thumb" data-app-id="{aid}">'
+        '<div class="elitis-game-thumb-ph" aria-hidden="true">'
+        '<svg class="elitis-thumb-icon" viewBox="0 0 24 24" width="22" height="22" '
+        'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        '<rect x="2" y="6" width="20" height="12" rx="4"/>'
+        '<path d="M6 12h4M8 10v4"/>'
+        '<circle cx="15.5" cy="11" r="1"/>'
+        '<circle cx="17.5" cy="13" r="1"/>'
+        "</svg>"
+        f'<span class="elitis-thumb-init">{initials}</span>'
+        f'<span class="elitis-thumb-title">{safe_title}</span>'
+        "</div>"
+        f'<img class="elitis-game-thumb-img" src="{safe_url}" alt="{safe_title}" '
+        'loading="lazy" decoding="async" />'
+        "</div>"
+    )
+    _html(markup)
 
 
 def inject_steam_red_theme_css() -> None:
@@ -470,6 +526,67 @@ def inject_steam_red_theme_css() -> None:
         .stLinkButton a {{
             border-radius: 3px !important;
         }}
+        .elitis-game-thumb {{
+            position: relative;
+            width: 100%;
+            aspect-ratio: 460 / 215;
+            overflow: hidden;
+            border-radius: 3px;
+            border: 1px solid #2A313D;
+            background: linear-gradient(135deg, #171B22 0%, #202632 100%);
+        }}
+        .elitis-game-thumb-ph {{
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.2rem;
+            padding: 0.45rem 0.65rem;
+            text-align: center;
+            color: #9AA4B2;
+        }}
+        .elitis-thumb-icon {{
+            color: #E5484D;
+            opacity: 0.9;
+            flex-shrink: 0;
+        }}
+        .elitis-thumb-init {{
+            font-family: var(--elitis-mono);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            color: #E8B33C;
+        }}
+        .elitis-thumb-title {{
+            font-size: 0.74rem;
+            font-weight: 600;
+            line-height: 1.25;
+            color: #CFD6E0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            max-width: 100%;
+        }}
+        .elitis-game-thumb-img {{
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            background: transparent;
+            font-size: 0;
+            color: transparent;
+        }}
+        .elitis-game-thumb.is-fallback .elitis-game-thumb-img {{
+            display: none !important;
+        }}
+        .stElementContainer:has([data-testid="stHtml"] script:only-child) {{
+            display: none !important;
+        }}
         @media (max-width: 900px) {{
             .elitis-strip-grid {{
                 grid-template-columns: 1fr 1fr;
@@ -509,6 +626,33 @@ def inject_steam_red_theme_css() -> None:
         </style>
         """
     )
+
+    fallback_script = (
+        "<script>"
+        "(function(){"
+        "function hideBroken(img){"
+        "if(!img||!img.classList||!img.classList.contains('elitis-game-thumb-img'))return;"
+        "img.style.display='none';"
+        "if(img.parentElement)img.parentElement.classList.add('is-fallback');"
+        "}"
+        "function scanBroken(){"
+        "document.querySelectorAll('img.elitis-game-thumb-img').forEach(function(img){"
+        "if(img.complete&&img.naturalWidth===0)hideBroken(img);"
+        "});"
+        "}"
+        "if(!window.__elitisImgFallbackBound){"
+        "window.__elitisImgFallbackBound=true;"
+        "document.addEventListener('error',function(ev){hideBroken(ev.target);},true);"
+        "new MutationObserver(scanBroken).observe(document.body,{childList:true,subtree:true});"
+        "}"
+        "scanBroken();"
+        "})();"
+        "</script>"
+    )
+    try:
+        st.html(fallback_script, unsafe_allow_javascript=True)
+    except TypeError:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -1234,16 +1378,12 @@ def _render_game_card(
     description: str,
     media_doc: dict[str, Any] | None,
 ) -> None:
-    app_id = item["app_id"]
-    header_url = ""
-    if media_doc and media_doc.get("status") == "ok":
-        header_url = str(media_doc.get("header_image_url") or "").strip()
+    app_id = int(item["app_id"])
     store_url = (
         str(media_doc.get("store_url")).strip()
         if media_doc and media_doc.get("store_url")
         else f"https://store.steampowered.com/app/{app_id}/"
     )
-    img_src = header_url if header_url else PLACEHOLDER_IMAGE_SVG
     price_label = "Gratis" if item["price_usd"] == 0.0 else f"${item['price_usd']:.2f}"
     platforms = [
         name
@@ -1254,9 +1394,7 @@ def _render_game_card(
     with st.container(border=True):
         col_img, col_body = st.columns([1.15, 2.35], vertical_alignment="top")
         with col_img:
-            st.image(img_src, width="stretch")
-            if not header_url:
-                st.caption("Foto belum di-enrichment / placeholder")
+            render_game_image(app_id, str(item["title"]), media_doc)
         with col_body:
             title_col, badge_col = st.columns([4, 1])
             with title_col:
@@ -1640,8 +1778,8 @@ def render_analytics_panels(cfg: Settings) -> None:
         if hg_df.empty:
             st.info("Belum ada hidden gem.")
         else:
-            media_map, media_err = fetch_mongo_media_map(
-                cfg, [int(aid) for aid in hg_df["app_id"].tolist()]
+            media_map, media_err = _cached_media_map(
+                tuple(sorted(int(aid) for aid in hg_df["app_id"].tolist()))
             )
             if media_err:
                 st.warning(f"Foto dari MongoDB game_media tidak tersedia ({media_err}).")
@@ -1650,11 +1788,6 @@ def render_analytics_panels(cfg: Settings) -> None:
             for row in hg_df.itertuples(index=False):
                 aid = int(row.app_id)
                 media = (media_map or {}).get(aid)
-                thumb = (
-                    str(media.get("header_image_url")).strip()
-                    if media and media.get("status") == "ok" and media.get("header_image_url")
-                    else PLACEHOLDER_IMAGE_SVG
-                )
                 store_url = (
                     str(media.get("store_url")).strip()
                     if media and media.get("store_url")
@@ -1662,7 +1795,7 @@ def render_analytics_panels(cfg: Settings) -> None:
                 )
                 c_img, c_info, c_link = st.columns([1.0, 3.2, 1.0], vertical_alignment="center")
                 with c_img:
-                    st.image(thumb, width="stretch")
+                    render_game_image(aid, str(row.title), media)
                 with c_info:
                     price_str = "Gratis" if row.price_usd == 0 else f"${row.price_usd:.2f}"
                     st.markdown(
@@ -1870,10 +2003,6 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
     random_gem = st.session_state.get("random_hidden_gem")
     if isinstance(random_gem, dict):
         media_doc = random_gem.get("media_doc")
-        header_url = ""
-        if isinstance(media_doc, dict) and media_doc.get("status") == "ok":
-            header_url = str(media_doc.get("header_image_url") or "").strip()
-        img_src = header_url if header_url else PLACEHOLDER_IMAGE_SVG
         store_url = (
             str(media_doc.get("store_url")).strip()
             if isinstance(media_doc, dict) and media_doc.get("store_url")
@@ -1888,7 +2017,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
         with st.container(border=True):
             c_img, c_info, c_act = st.columns([1.2, 3.0, 1.0], vertical_alignment="center")
             with c_img:
-                st.image(img_src, alt=random_gem["title"], width="stretch")
+                render_game_image(int(random_gem["app_id"]), str(random_gem["title"]), media_doc)
             with c_info:
                 st.markdown(":red-badge[Hidden Gem Acak]")
                 st.markdown(f"### {random_gem['title']}")
@@ -2018,10 +2147,6 @@ def render_ringkasan_tab(cfg: Settings) -> None:
         for idx, gem in enumerate(best_per_category[start : start + 2]):
             aid = int(gem["app_id"])
             media = (media_map or {}).get(aid)
-            header_url = ""
-            if media and media.get("status") == "ok":
-                header_url = str(media.get("header_image_url") or "").strip()
-            img_src = header_url if header_url else PLACEHOLDER_IMAGE_SVG
             store_url = (
                 str(media.get("store_url")).strip()
                 if media and media.get("store_url")
@@ -2034,7 +2159,7 @@ def render_ringkasan_tab(cfg: Settings) -> None:
                 with st.container(border=True):
                     c_img, c_body = st.columns([1.15, 2.0], vertical_alignment="top")
                     with c_img:
-                        st.image(img_src, alt=gem["title"], width="stretch")
+                        render_game_image(aid, str(gem["title"]), media)
                     with c_body:
                         st.markdown(f":orange-badge[{gem['category']}]")
                         st.markdown(f"**{gem['title']}**")
@@ -2095,11 +2220,6 @@ def render_hidden_gems_explorer(cfg: Settings) -> None:
     for row in hg_df.itertuples(index=False):
         aid = int(row.app_id)
         media = (media_map or {}).get(aid)
-        thumb = (
-            str(media.get("header_image_url")).strip()
-            if media and media.get("status") == "ok" and media.get("header_image_url")
-            else PLACEHOLDER_IMAGE_SVG
-        )
         store_url = (
             str(media.get("store_url")).strip()
             if media and media.get("store_url")
@@ -2107,7 +2227,7 @@ def render_hidden_gems_explorer(cfg: Settings) -> None:
         )
         c_img, c_info, c_link = st.columns([1.0, 3.2, 1.0], vertical_alignment="center")
         with c_img:
-            st.image(thumb, alt=row.title, width="stretch")
+            render_game_image(aid, str(row.title), media)
         with c_info:
             price_str = "Gratis" if row.price_usd == 0 else f"${row.price_usd:.2f}"
             st.markdown(
