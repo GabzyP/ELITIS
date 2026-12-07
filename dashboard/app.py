@@ -26,6 +26,7 @@ from dashboard.shared import (  # noqa: E402, F401
     fetch_pg_random_hidden_gem,
     fetch_pg_top10,
     filter_and_rank_recommendations,
+    inject_steam_red_theme_css,
     render_analytics_panels,
     render_cloud_mirror_banner,
     render_hero_section,
@@ -53,6 +54,8 @@ def main() -> None:
         page_icon=page_icon,
         layout="wide",
     )
+
+    inject_steam_red_theme_css()
 
     cfg = get_settings()
     refresh_seconds = max(int(cfg.dashboard_refresh_seconds), 1)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -69,6 +70,221 @@ def render_cloud_mirror_banner() -> None:
     """Tampilkan label penanda cermin cloud bila berjalan dalam mode cloud."""
     if is_cloud_mode():
         st.info(CLOUD_MIRROR_BANNER_TEXT)
+
+
+def _hero_illustration_data_uri() -> str:
+    asset_path = Path(__file__).resolve().parent / "assets" / "hero-character.png"
+    if not asset_path.exists():
+        return ""
+    encoded = base64.b64encode(asset_path.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
+def inject_steam_red_theme_css() -> None:
+    """Suntikkan tema gelap Steam beraksen merah, kartu KPI, tab pil, corong, dan latar hero."""
+    hero_uri = _hero_illustration_data_uri()
+    if hero_uri:
+        hero_bg_layers = (
+            "linear-gradient(95deg, rgba(14,17,22,0.97) 0%, rgba(14,17,22,0.88) 48%, rgba(14,17,22,0.38) 100%), "
+            "radial-gradient(circle at 82% 28%, rgba(229,72,77,0.16), transparent 52%), "
+            "repeating-linear-gradient(135deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 18px), "
+            f"url('{hero_uri}') right center / cover no-repeat, #131720"
+        )
+    else:
+        hero_bg_layers = (
+            "radial-gradient(circle at 85% 30%, rgba(229,72,77,0.20), transparent 55%), "
+            "repeating-linear-gradient(135deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 18px), "
+            "#131720"
+        )
+
+    st.markdown(
+        f"""
+        <style>
+        .stApp {{
+            background-color: #0E1116;
+            color: #E8EAED;
+        }}
+        .block-container {{
+            padding-top: 2.8rem;
+            padding-bottom: 2.5rem;
+            max-width: 1280px;
+        }}
+        .elitis-hero {{
+            position: relative;
+            border-radius: 16px;
+            border: 1px solid #2A313D;
+            padding: 2rem 2.2rem 1.8rem 2.2rem;
+            margin-bottom: 1rem;
+            background: {hero_bg_layers};
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+        }}
+        .elitis-hero-badge {{
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #E8B33C;
+            background: rgba(229, 72, 77, 0.16);
+            border: 1px solid rgba(229, 72, 77, 0.45);
+            border-radius: 999px;
+            padding: 0.25rem 0.75rem;
+            margin-bottom: 0.65rem;
+        }}
+        .elitis-hero-title {{
+            font-size: clamp(2.35rem, 4.8vw, 3.4rem);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            margin: 0 0 0.25rem 0;
+            color: #FFFFFF;
+            text-shadow: 0 2px 18px rgba(229, 72, 77, 0.28);
+        }}
+        .elitis-hero-subtitle {{
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #E5484D;
+            margin-bottom: 0.55rem;
+        }}
+        .elitis-hero-tagline {{
+            font-size: 1rem;
+            color: #CBD5E1;
+            max-width: 640px;
+            margin: 0;
+            line-height: 1.5;
+        }}
+        .elitis-kpi-card {{
+            background: #171B22;
+            border: 1px solid #2A313D;
+            border-radius: 14px;
+            padding: 1rem 1.15rem;
+            margin-bottom: 0.75rem;
+            transition: border-color 0.2s ease, transform 0.15s ease;
+        }}
+        .elitis-kpi-card:hover {{
+            border-color: #E5484D;
+        }}
+        .elitis-kpi-value {{
+            font-size: clamp(1.85rem, 3vw, 2.45rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
+        }}
+        .elitis-kpi-card.kpi-red {{ border-top: 3px solid #E5484D; }}
+        .elitis-kpi-card.kpi-red .elitis-kpi-value {{ color: #E5484D; }}
+        .elitis-kpi-card.kpi-teal {{ border-top: 3px solid #2FBF9B; }}
+        .elitis-kpi-card.kpi-teal .elitis-kpi-value {{ color: #2FBF9B; }}
+        .elitis-kpi-card.kpi-gold {{ border-top: 3px solid #E8B33C; }}
+        .elitis-kpi-card.kpi-gold .elitis-kpi-value {{ color: #E8B33C; }}
+        .elitis-kpi-card.kpi-blue {{ border-top: 3px solid #58A6FF; }}
+        .elitis-kpi-card.kpi-blue .elitis-kpi-value {{ color: #58A6FF; }}
+        .elitis-kpi-label {{
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #E8EAED;
+        }}
+        .elitis-kpi-sub {{
+            font-size: 0.78rem;
+            color: #9AA4B2;
+            margin-top: 0.2rem;
+        }}
+        .elitis-panel-box {{
+            background: #171B22;
+            border: 1px solid #2A313D;
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+            margin-bottom: 0.85rem;
+        }}
+        .elitis-bar-row {{
+            margin-bottom: 0.95rem;
+        }}
+        .elitis-bar-row:last-child {{
+            margin-bottom: 0;
+        }}
+        .elitis-bar-head {{
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.3rem;
+            gap: 0.5rem;
+        }}
+        .elitis-bar-title {{
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #E8EAED;
+        }}
+        .elitis-bar-pct {{
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #E8B33C;
+        }}
+        .elitis-bar-track {{
+            width: 100%;
+            height: 12px;
+            background: #0E1116;
+            border: 1px solid #2A313D;
+            border-radius: 999px;
+            overflow: hidden;
+        }}
+        .elitis-bar-fill {{
+            height: 100%;
+            border-radius: 999px;
+        }}
+        .elitis-funnel-fill {{
+            background: linear-gradient(90deg, #E5484D 0%, #E8B33C 100%);
+        }}
+        .elitis-bar-meta {{
+            font-size: 0.80rem;
+            color: #9AA4B2;
+            margin-top: 0.3rem;
+            line-height: 1.4;
+        }}
+        .st-key-active_tab div[role="radiogroup"],
+        div[data-testid="stButtonGroup"] {{
+            background: #171B22;
+            border: 1px solid #2A313D;
+            border-radius: 999px;
+            padding: 0.28rem;
+            width: fit-content;
+            max-width: 100%;
+        }}
+        .st-key-active_tab button,
+        div[data-testid="stButtonGroup"] button {{
+            border-radius: 999px !important;
+            font-weight: 600 !important;
+            padding: 0.4rem 1.05rem !important;
+        }}
+        .st-key-active_tab button[aria-checked="true"],
+        .st-key-active_tab button[aria-pressed="true"],
+        .st-key-active_tab button[data-testid="stBaseButton-segmented_controlActive"],
+        div[data-testid="stButtonGroup"] button[aria-checked="true"],
+        div[data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] {{
+            background: #E5484D !important;
+            border-color: #E5484D !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 2px 10px rgba(229, 72, 77, 0.35);
+        }}
+        div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background: #171B22;
+            border-color: #2A313D !important;
+            border-radius: 14px !important;
+        }}
+        @media (max-width: 768px) {{
+            .elitis-hero {{
+                padding: 1.35rem 1.15rem;
+                background: linear-gradient(180deg, rgba(14,17,22,0.92) 0%, rgba(14,17,22,0.88) 100%), #131720;
+            }}
+            .st-key-active_tab div[role="radiogroup"],
+            div[data-testid="stButtonGroup"] {{
+                width: 100%;
+                overflow-x: auto;
+            }}
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1053,9 +1269,13 @@ def render_analytics_panels(cfg: Settings) -> None:
             fig_price.update_layout(
                 xaxis_title="Harga (USD)",
                 yaxis_title="Positive Ratio",
-                yaxis=dict(tickformat=".0%", range=[0, 1.05]),
+                xaxis=dict(gridcolor="#2A313D"),
+                yaxis=dict(tickformat=".0%", range=[0, 1.05], gridcolor="#2A313D"),
                 height=380,
                 margin=dict(l=10, r=10, t=20, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(23,27,34,0.75)",
+                font=dict(color="#E8EAED"),
             )
             st.plotly_chart(fig_price, width="stretch")
 
@@ -1078,9 +1298,17 @@ def render_analytics_panels(cfg: Settings) -> None:
                 x="month",
                 y="total_recommendations",
                 labels={"month": "Bulan", "total_recommendations": "Jumlah Rekomendasi"},
+                color_discrete_sequence=["#E5484D"],
                 height=360,
             )
-            fig_trend.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+            fig_trend.update_xaxes(gridcolor="#2A313D")
+            fig_trend.update_yaxes(gridcolor="#2A313D")
+            fig_trend.update_layout(
+                margin=dict(l=10, r=10, t=20, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(23,27,34,0.75)",
+                font=dict(color="#E8EAED"),
+            )
             st.plotly_chart(fig_trend, width="stretch")
 
     with col_top10:
@@ -1097,9 +1325,17 @@ def render_analytics_panels(cfg: Settings) -> None:
                 y="title",
                 orientation="h",
                 labels={"total_recommendations": "Total Recommendations", "title": "Game"},
+                color_discrete_sequence=["#E8B33C"],
                 height=360,
             )
-            fig_top.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+            fig_top.update_xaxes(gridcolor="#2A313D")
+            fig_top.update_yaxes(gridcolor="#2A313D")
+            fig_top.update_layout(
+                margin=dict(l=10, r=10, t=20, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(23,27,34,0.75)",
+                font=dict(color="#E8EAED"),
+            )
             st.plotly_chart(fig_top, width="stretch")
 
     st.divider()
@@ -1659,8 +1895,14 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                     height=380,
                 )
                 fig_tags.add_hline(y=0.80, line_dash="dash", line_color="#2FBF9B")
-                fig_tags.update_yaxes(tickformat=".0%")
-                fig_tags.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+                fig_tags.update_yaxes(tickformat=".0%", gridcolor="#2A313D")
+                fig_tags.update_xaxes(gridcolor="#2A313D")
+                fig_tags.update_layout(
+                    margin=dict(l=10, r=10, t=20, b=10),
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(23,27,34,0.75)",
+                    font=dict(color="#E8EAED"),
+                )
                 st.plotly_chart(fig_tags, width="stretch")
                 st.caption(
                     "Tag 'Indie' dikecualikan karena dimiliki seluruh cohort. "
@@ -1715,9 +1957,13 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
             fig_price.update_layout(
                 xaxis_title="Harga (USD)",
                 yaxis_title="Positive Ratio",
-                yaxis=dict(tickformat=".0%", range=[0, 1.05]),
+                xaxis=dict(gridcolor="#2A313D"),
+                yaxis=dict(tickformat=".0%", range=[0, 1.05], gridcolor="#2A313D"),
                 height=380,
                 margin=dict(l=10, r=10, t=20, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(23,27,34,0.75)",
+                font=dict(color="#E8EAED"),
             )
             st.plotly_chart(fig_price, width="stretch")
 
@@ -1740,9 +1986,17 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                 x="month",
                 y="total_recommendations",
                 labels={"month": "Bulan", "total_recommendations": "Jumlah Rekomendasi"},
+                color_discrete_sequence=["#E5484D"],
                 height=360,
             )
-            fig_trend.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+            fig_trend.update_xaxes(gridcolor="#2A313D")
+            fig_trend.update_yaxes(gridcolor="#2A313D")
+            fig_trend.update_layout(
+                margin=dict(l=10, r=10, t=20, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(23,27,34,0.75)",
+                font=dict(color="#E8EAED"),
+            )
             st.plotly_chart(fig_trend, width="stretch")
             if cloud_mode:
                 st.caption(
@@ -1764,9 +2018,17 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                 y="title",
                 orientation="h",
                 labels={"total_recommendations": "Total Recommendations", "title": "Game"},
+                color_discrete_sequence=["#E8B33C"],
                 height=360,
             )
-            fig_top.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+            fig_top.update_xaxes(gridcolor="#2A313D")
+            fig_top.update_yaxes(gridcolor="#2A313D")
+            fig_top.update_layout(
+                margin=dict(l=10, r=10, t=20, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(23,27,34,0.75)",
+                font=dict(color="#E8EAED"),
+            )
             st.plotly_chart(fig_top, width="stretch")
 
     st.divider()
