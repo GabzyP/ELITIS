@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime, timezone
+import io
 import os
 from pathlib import Path
 import sys
@@ -77,8 +78,18 @@ def _hero_illustration_data_uri() -> str:
     asset_path = Path(__file__).resolve().parent / "assets" / "hero-character.png"
     if not asset_path.exists():
         return ""
-    encoded = base64.b64encode(asset_path.read_bytes()).decode("ascii")
-    return f"data:image/png;base64,{encoded}"
+    try:
+        from PIL import Image
+
+        with Image.open(asset_path) as img:
+            rgb = img.convert("RGB")
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=72, optimize=True)
+            encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+            return f"data:image/jpeg;base64,{encoded}"
+    except Exception:
+        encoded = base64.b64encode(asset_path.read_bytes()).decode("ascii")
+        return f"data:image/png;base64,{encoded}"
 
 
 def _html(markup: str) -> None:
@@ -88,26 +99,25 @@ def _html(markup: str) -> None:
 
 
 def inject_steam_red_theme_css() -> None:
-    """Suntikkan tema editorial gelap Steam merah dengan latar game penuh seluruh halaman."""
+    """Suntikkan tema editorial gelap Steam merah dengan latar game penuh berbasis layer GPU."""
     hero_uri = _hero_illustration_data_uri()
     if hero_uri:
-        app_bg_css = (
-            "background: "
-            "linear-gradient(180deg, rgba(14,17,22,0.80) 0%, rgba(14,17,22,0.87) 45%, rgba(14,17,22,0.93) 100%), "
-            f"url('{hero_uri}') center center / cover fixed no-repeat, #0E1116 !important;"
-        )
+        bg_layer_css = f"""
+        .stApp::before {{
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                linear-gradient(180deg, rgba(14,17,22,0.80) 0%, rgba(14,17,22,0.87) 45%, rgba(14,17,22,0.93) 100%),
+                url('{hero_uri}') center center / cover no-repeat;
+            transform: translateZ(0);
+            will-change: transform;
+        }}
+        """
     else:
-        app_bg_css = "background-color: #0E1116 !important;"
-
-    band_svg = (
-        "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' "
-        "width='28' height='28' viewBox='0 0 56 56'%3E"
-        "%3Crect width='56' height='56' fill='%23E5484D'/%3E"
-        "%3Cpath d='M28 4L52 28L28 52L4 28Z' fill='%23171B22'/%3E"
-        "%3Cpath d='M28 14L42 28L28 42L14 28Z' fill='%23E8B33C'/%3E"
-        "%3Cpath d='M28 22L34 28L28 34L22 28Z' fill='%23E5484D'/%3E"
-        "%3C/svg%3E\")"
-    )
+        bg_layer_css = ""
 
     _html(
         f"""
@@ -124,34 +134,20 @@ def inject_steam_red_theme_css() -> None:
             display: none !important;
         }}
         .stApp {{
-            {app_bg_css}
+            isolation: isolate;
+            background-color: #0E1116 !important;
             color: #E8EAED;
             font-family: var(--elitis-sans);
-            min-height: 100vh !important;
         }}
-        [data-testid="stAppViewContainer"] {{
-            background: transparent !important;
-            position: relative !important;
-            min-height: 100vh !important;
-            overflow: visible !important;
-        }}
+        {bg_layer_css}
+        [data-testid="stAppViewContainer"],
         [data-testid="stMain"] {{
             background: transparent !important;
-            overflow: visible !important;
         }}
         .block-container {{
-            padding: 0 1.65rem 2.5rem 1.65rem !important;
+            padding: 1.4rem 1.65rem 2.5rem 1.65rem !important;
             max-width: 1200px !important;
             margin: 0 auto !important;
-        }}
-        .elitis-top-band {{
-            width: 100%;
-            height: 12px;
-            background: {band_svg} repeat-x;
-            background-size: auto 12px;
-            border-radius: 2px;
-            margin-top: 0.75rem;
-            margin-bottom: 1.5rem;
         }}
         .elitis-hero-head {{
             padding: 0.4rem 0 0.35rem 0;
@@ -493,7 +489,7 @@ def inject_steam_red_theme_css() -> None:
         }}
         @media (max-width: 560px) {{
             .block-container {{
-                padding: 0 1rem 2rem 1rem !important;
+                padding: 1rem 1rem 2rem 1rem !important;
             }}
             .elitis-strip-grid {{
                 grid-template-columns: 1fr;
@@ -1746,10 +1742,7 @@ def _build_hero_terminal_lines(
 
 
 def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
-    """Render band atas, Hero editorial 2 kolom ala referensi, kotak cari, tombol Hidden Gem Acak, dan strip status."""
-    _html('<div class="elitis-top-band"></div>')
-    render_cloud_mirror_banner()
-
+    """Render Hero editorial 2 kolom, kotak cari, tombol Hidden Gem Acak, dan strip status."""
     total_games_text = (
         format_id_int(kpis["total_games"]) if kpis is not None else "27.957"
     )
@@ -1783,7 +1776,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
         _html(
             f"""
             <div class="elitis-hero-head">
-                <h1 class="elitis-hero-h1">ELITIS <em>Steam Indie</em></h1>
+                <h1 class="elitis-hero-h1">ELITIS</h1>
                 <div class="elitis-hero-subtitle">Engine for Locating Indie Treasures in Steam</div>
                 <p class="elitis-hero-tagline">
                     Menemukan game indie niche berkualitas dari <strong>{total_games_text}</strong> game indie Steam yang dianalisis.
