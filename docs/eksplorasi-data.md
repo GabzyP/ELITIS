@@ -11,15 +11,15 @@ Dokumen ini adalah hasil pemeriksaan Fase 1. Semua angka di bawah ini berasal da
 |---|---|---|---|
 | `games.csv` | 4.863.790 | 4,86 MB | 50.872 |
 | `users.csv` | 193.068.018 | 193,07 MB | 14.306.064 |
-| `games_metadata.json` | 17.548.605 | 17,55 MB | (lihat catatan) |
-| `recommendations.csv` | 2.023.223.067 | 2,02 GB | (lihat catatan) |
-| **Total** | **2.238.703.480** | **±2,24 GB** | |
+| `games_metadata.json` | 17.548.605 | 17,55 MB | 50.872 |
+| `recommendations.csv` | 2.023.223.067 | 2,02 GB | 41.154.794 |
+| **Total** | **2.238.703.480** | **±2,24 GB** | **55.562.602** |
 
 Catatan metode:
 
-- Jumlah baris dihitung dengan `find /c /v ""` (cmd) lalu dikurangi 1 baris header. Metode ini menghitung baris fisik; angka pasti akan dikonfirmasi oleh log ETL saat data dimuat.
-- Jumlah baris `recommendations.csv` tidak dihitung manual karena tidak diwajibkan PANDUAN dan berkasnya sangat besar (klaim Kaggle: 41 juta+ baris); angka pastinya akan diketahui dari log ETL per chunk.
-- Jumlah dokumen `games_metadata.json` belum dihitung; karena formatnya JSON Lines (lihat §3), satu baris = satu dokumen.
+- Jumlah baris `games.csv` (50.872 baris data) dan `users.csv` (14.306.064 baris data) dihitung dengan `find /c /v ""` (cmd) lalu dikurangi 1 baris header.
+- Jumlah baris `recommendations.csv` terhitung sebanyak **41.154.794** baris data (41.154.795 baris fisik dikurangi 1 header), cocok persis dengan `rows_read` pada `etl_logs` tahap `recommendations`.
+- Jumlah dokumen `games_metadata.json` terhitung sebanyak **50.872** baris/dokumen JSON Lines (tanpa baris header; satu baris = satu dokumen).
 - Total ukuran ±2,24 GB cocok dengan klaim halaman Kaggle.
 
 ## 2. Pemeriksaan header 
@@ -90,4 +90,4 @@ Ini mengonfirmasi skala sumber 0–100 sesuai, sehingga ETL tetap membagi nilai 
 
 - Tidak ditemukan selisih pada header, format metadata, skala `positive_ratio`, maupun bentuk tag `"Indie"`. Rencana pemetaan kolom PRD dapat dipakai apa adanya.
 - Parser metadata membaca JSON Lines per baris; semua berkas dibaca sebagai UTF-8.
-- Hal yang belum diverifikasi pada fase ini dan akan terlihat dari log/profiling ETL: duplikat `app_id`, baris yatim (orphan) antarberkas, dan jumlah baris pasti `recommendations.csv`.
+- Hal yang telah dikonfirmasi pada tahap ETL/validasi berikutnya: 0 duplikat `app_id` maupun `review_id` (`10.129.675` rekomendasi unik), `missing_user` sebanyak 22 baris (dibuang saat load), `missing_game` = 0, serta jumlah pasti baris data `recommendations.csv` = **41.154.794**.

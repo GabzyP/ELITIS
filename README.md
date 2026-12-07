@@ -251,7 +251,6 @@ ELITIS/
 │   ├── pengujian.md            # Laporan verifikasi AC-00..AC-14
 │   ├── jurnal-pengerjaan.md    # Jurnal kegiatan per fase
 │   ├── eksplorasi-data.md      # Hasil eksplorasi dataset Fase 1
-│   ├── TODO-MANUAL.md          # Tugas manual yang tersisa
 │   └── screenshots/            # Bukti tangkapan layar
 │
 └── backups/                    # Hasil backup lokal (di-gitignore)

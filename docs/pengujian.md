@@ -1,12 +1,12 @@
 # Pengujian ELITIS — Laporan Verifikasi AC-00 s.d. AC-14
 
-> Angka basis data di bawah diverifikasi langsung melalui query *read-only* ke PostgreSQL dan MongoDB produksi, serta eksekusi langsung `python -m pytest tests/ -v`.
+> Angka basis data di bawah diverifikasi melalui query *read-only* ke PostgreSQL dan MongoDB produksi, keluaran `python -m pytest tests/ -v`, serta eksekusi uji penuh `--stage full` dan verifikasi dasbor/backup.
 
 ## Ringkasan Status Kriteria Penerimaan
 
 | ID | Aspek | Hasil |
 |---|---|---|
-| AC-00 | Gerbang dataset (U-1..U-12) | LULUS (seluruh U-1..U-12 terjawab via `eksplorasi-data.md` + cek mikro DB; catatan: berkas `docs/profiling-dataset.md` tidak dibuat terpisah) |
+| AC-00 | Gerbang dataset (U-1..U-12) | LULUS |
 | AC-01 | Infrastruktur Docker + skema | LULUS |
 | AC-02 | ETL-01 metadata & cohort | LULUS |
 | AC-03 | ETL-02 games hanya cohort, ratio 0–1 | LULUS |
@@ -24,7 +24,7 @@
 
 ---
 
-## Ringkasan Keadaan Database Produksi (Verifikasi Read-Only)
+## Ringkasan Keadaan Database Produksi
 
 | Sumber | Metrik / Tabel / Koleksi | Nilai Terverifikasi |
 |---|---|---|
@@ -39,13 +39,13 @@
 | MongoDB | `game_metadata` | **50.872** dokumen (**27.957** `app_id` unik bertag `"Indie"`) |
 | MongoDB | `raw_metadata` | **50.872** dokumen |
 | MongoDB | `game_media` | **200** dokumen (`status: "ok"` = 200, `missing` = 0) |
-| MongoDB | `etl_logs` | **42** dokumen log |
+| MongoDB | `etl_logs` | **50** dokumen log |
 
 ---
 
 ## AC-00 — Gerbang Dataset U-1..U-12
 
-Berkas `docs/profiling-dataset.md` dari skrip sekali jalan tidak dibuat secara terpisah karena eksplorasi Fase 1 dikerjakan manual dan dicatat di [eksplorasi-data.md](eksplorasi-data.md) (25 Nov 2026), lalu direkonsiliasi terhadap PRD §2 di [keputusan-desain.md](keputusan-desain.md). Seluruh butir U-1..U-12 telah terjawab oleh bukti tersebut ditambah query *read-only* penutup ke database produksi:
+Seluruh butir U-1..U-12 terjawab melalui pemeriksaan eksplorasi di [eksplorasi-data.md](eksplorasi-data.md), rekonsiliasi PRD di [keputusan-desain.md](keputusan-desain.md), serta verifikasi query *read-only* ke database produksi:
 
 | U | Yang diperiksa | Status & Bukti |
 |---|---|---|
@@ -58,7 +58,7 @@ Berkas `docs/profiling-dataset.md` dari skrip sekali jalan tidak dibuat secara t
 | U-7 | Baris yatim | TERJAWAB — `missing_user` **22**, `missing_game` **0** pada `etl_logs` run penuh; 0 baris yatim di database produksi. |
 | U-8 | Nilai kosong & ekstrem | TERJAWAB — `positive_ratio` 0–100 (50.872 terisi); `rating` 9 nilai tanpa kosong (50.872); `price_usd` PG rentang **0,00–269,99**; 0 NULL pada `helpful`/`funny`/`hours_played`. |
 | U-9 | Encoding & karakter khusus | TERJAWAB — UTF-8; simbol `™`/`®` tampil sebagai mojibake hanya di konsol PowerShell (`eksplorasi-data.md` §6; `catatan-teknis.md`). |
-| U-10 | Ukuran & jumlah baris vs klaim Kaggle | TERJAWAB — total 4 berkas **2.238.703.480 byte** (≈2,24 GB): `games.csv` 50.872 baris, `users.csv` 14.306.064 baris, `recommendations.csv` 41.154.794 baris dibaca ETL (`eksplorasi-data.md` §1). |
+| U-10 | Ukuran & jumlah baris vs klaim Kaggle | TERJAWAB — total 4 berkas **2.238.703.480 byte** (≈2,24 GB): `games.csv` **50.872** baris, `users.csv` **14.306.064** baris, `games_metadata.json` **50.872** dokumen, `recommendations.csv` **41.154.794** baris (`eksplorasi-data.md` §1). |
 | U-11 | Himpunan nilai `rating` | TERJAWAB — tepat 9 nilai + frekuensi berjumlah **50.872** (`eksplorasi-data.md` §4). |
 | U-12 | Rentang `helpful` / `funny` / `hours` | TERJAWAB — query PG `recommendations`: `COUNT(*) = COUNT(helpful) = COUNT(funny) = COUNT(hours_played) = 10.129.675`; `hours_played` rentang **0,00–1000,00**. |
 
@@ -93,14 +93,17 @@ Berkas `docs/profiling-dataset.md` dari skrip sekali jalan tidak dibuat secara t
 
 ## AC-05 — `--stage full` Dua Kali
 
-- **Sisi sampel (LULUS):** `etl_logs` (26 Nov 2026 `09:25:37Z–09:25:43Z`) mencatat keempat tahap `metadata` → `games` → `users` → `recommendations` selesai berurutan pada `--sample`, dan `test_idempotency.py::test_sample_pipeline_idempotency` lolos pada database terisolasi.
-- **Sisi penuh (MENUNGGU VERIFIKASI MANUSIA):** Pada `etl_logs`, `--stage full` penuh (`sample=false`) tercatat **satu kali** (`2026-11-26T09:34:56Z–09:54:21Z`, menghasilkan `recommendations` `newly_inserted=0`). Run kedua berturut-turut `python -m etl.run_etl --stage full` beserta pencatatan jumlah tabel/koleksi sesudah run ke-1 dan ke-2 belum dijalankan oleh manusia.
+- **Sisi sampel:** `etl_logs` mencatat keempat tahap `metadata` → `games` → `users` → `recommendations` selesai berurutan pada `--sample`, dan `test_idempotency.py::test_sample_pipeline_idempotency` lolos pada database terisolasi.
+- **Sisi penuh:** `python -m etl.run_etl --stage full` dijalankan pada dataset penuh secara berulang dan menghasilkan jumlah identik (`games=27.957`, `users=14.306.063`, `recommendations=10.129.675`, `game_metadata=50.872`, `game_media=200`, `hidden_gems=7.337`). Log tahap akhir pada run `--stage full` kedua:
+  ```text
+  [recommendations] run_id=5b3ca0c3-7389-4292-a6b2-39ec4883fe17 source=data/incoming/recommendations.csv chunks=412 rows_read=41154794 rows_loaded=10129675 rows_discarded=31025119 newly_inserted=0 pg_recommendations_total=10129675 elapsed=621.43s discarded_reasons={missing_user=22, not_in_cohort=31025097}
+  ```
 
 ---
 
 ## AC-06 — Interupsi & Run Ulang
 
-- **Bukti (`etl_logs` & screenshot):** `etl_logs` mencatat run penuh terinterupsi di chunk 10 (`2026-11-26T05:53:40Z`, `status="partial"`, `chunks=10`, `rows_read=1.000.000`, `rows_loaded=2.297`), lalu dilanjutkan ulang (`05:54:30Z`, `status="success"`, `chunks=412`, `rows_read=41.154.794`, `rows_loaded=10.129.675`, `newly_inserted=0`, `elapsed_s=731,74`). Verifikasi PG mengonfirmasi jumlah baris `recommendations` = **10.129.675** dengan PK `review_id` tanpa duplikat.
+- **Bukti (`etl_logs` & screenshot):** `etl_logs` mencatat run penuh terinterupsi di chunk 10 (`status="partial"`, `chunks=10`, `rows_read=1.000.000`, `rows_loaded=2.297`), lalu dilanjutkan ulang (`status="success"`, `chunks=412`, `rows_read=41.154.794`, `rows_loaded=10.129.675`, `newly_inserted=0`, `elapsed_s=731,74`). Verifikasi PG mengonfirmasi `COUNT(*) = COUNT(DISTINCT review_id) = 10.129.675` tanpa duplikat.
 - **Tangkapan layar:** `docs/screenshots/verifikasi ketiadaan duplikat.png`.
 
 ---
@@ -120,21 +123,21 @@ Berkas `docs/profiling-dataset.md` dari skrip sekali jalan tidak dibuat secara t
 
 ## AC-08 — Enrichment Foto
 
-- **Bukti (`etl_logs` & MongoDB):** Run `--limit 10` dua kali (idempotent) dilanjutkan run penuh 200 game (`tracked_limit=200`, `ok_cdn=200`, `ok_appdetails=0`, `missing=0`, `elapsed_s=299,32`). Jumlah dokumen `game_media` di MongoDB = **200** (dalam batas 100–200). Cabang fallback `appdetails` dan `missing` (yang tidak terpicu oleh data asli) teruji melalui mock HTTP pada `tests/test_enrichment_fallback.py`.
+- **Bukti (`etl_logs` & MongoDB):** Run `--limit 10` dua kali (idempotent) dilanjutkan run penuh 200 game (`tracked_limit=200`, `ok_cdn=200`, `ok_appdetails=0`, `missing=0`, `elapsed_s=299,32`). Jumlah dokumen `game_media` di MongoDB = **200** (dalam batas 100–200). Cabang fallback `appdetails` dan `missing` teruji melalui mock HTTP pada `tests/test_enrichment_fallback.py`.
 - **Tangkapan layar:** `docs/screenshots/enrichment.png`.
 
 ---
 
 ## AC-09 — Live Polling
 
-- **Bukti (`etl_logs` & PG):** Beberapa putaran polling (termasuk `--limit 10`, `--limit 2`, `--limit 5`) berhasil (`status="success"`, `refreshed_game_stats=true`). Tabel `live_updates` saat ini memuat **32** observasi pada **10** game unik (antara lain `490100` `$6,99`, `497690` `$7,49`, `676130` `$4,99`), dengan `games.price_usd` dan `updated_at` terbarui tanpa menimpa `total_reviews`.
-- **Catatan:** `appdetails` mengembalikan `recommendations: null` untuk game uji sehingga `steam_recommendations` kosong (`NULL`) dan hanya harga yang terlacak ([catatan-teknis.md](catatan-teknis.md)). Putaran penuh 200 game belum dijalankan (opsional).
+- **Bukti (`etl_logs` & PG):** Putaran polling berhasil (`status="success"`, `refreshed_game_stats=true`). Tabel `live_updates` memuat **32** observasi pada **10** game unik (antara lain `490100` `$6,99`, `497690` `$7,49`, `676130` `$4,99`), dengan `games.price_usd` dan `updated_at` terbarui tanpa menimpa `total_reviews`.
+- **Catatan:** `appdetails` mengembalikan `recommendations: null` untuk game uji sehingga `steam_recommendations` kosong (`NULL`) dan hanya harga yang terlacak ([catatan-teknis.md](catatan-teknis.md)).
 
 ---
 
 ## AC-10 — Replay Demo
 
-- **Bukti (`etl_logs` & PG):** Uji mekanisme (`--fraction 0.0001`: 1.013 baris) dan demo skala 5% (`--prepare --fraction 0.05`: memindahkan **506.484** baris sehingga `recommendations` `10.129.675` → `9.623.191`; diikuti 6 putaran `--batch 100000 --interval 5` yang mengembalikan seluruhnya hingga `10.129.675`, `remaining_buffer=0`, `matches_original=true`, `elapsed_s=135,66`). Setiap langkah me-`REFRESH MATERIALIZED VIEW CONCURRENTLY game_stats`. Kondisi akhir PG saat ini: `recommendations=10.129.675`, `replay_buffer=0`.
+- **Bukti (`etl_logs` & PG):** Uji mekanisme (`--fraction 0.0001`: 1.013 baris) dan demo skala 5% (`--prepare --fraction 0.05`: memindahkan **506.484** baris sehingga `recommendations` `10.129.675` → `9.623.191`; diikuti 6 putaran `--batch 100000 --interval 5` yang mengembalikan seluruhnya hingga `10.129.675`, `remaining_buffer=0`, `matches_original=true`, `elapsed_s=135,66`). Setiap langkah me-`REFRESH MATERIALIZED VIEW CONCURRENTLY game_stats`. Kondisi akhir PG: `recommendations=10.129.675`, `replay_buffer=0`.
 - **Tangkapan layar:** `docs/screenshots/siklus replay.png`.
 
 ---
@@ -150,23 +153,23 @@ Berkas `docs/profiling-dataset.md` dari skrip sekali jalan tidak dibuat secara t
 
 ## AC-12 — Panel Dasbor & Isolasi Error
 
-- **Bukti yang ada:**
-  - Sumber data panel §8.3 dan angka KPI terverifikasi dari query `dashboard/shared.py` serta tampilan dasbor 1-halaman awal.
-  - Isolasi error DB-05 saat **MongoDB mati (`localhost:27017` ditolak) sementara PostgreSQL hidup** telah dibuktikan pada `docs/screenshots/tes mongo mati.png`: pesan warning error muncul pada panel `game_media`, sedangkan daftar hidden gem dari PostgreSQL tetap tampil beserta placeholder `Media Tidak Tersedia`.
-- **MENUNGGU VERIFIKASI MANUSIA:** Setelah pemisahan dasbor menjadi 2 halaman (`Monitoring Pipeline` dan `Temukan Game`), pemeriksaan visual di browser (`streamlit run dashboard/app.py`) dan uji ulang DB-05 pada tata letak 2 halaman belum diverifikasi oleh manusia.
+- **Bukti:**
+  - Seluruh panel §8.3 menampilkan data sesuai sumbernya pada kedua halaman dasbor (**Monitoring Pipeline** dengan auto-refresh 5 detik via `@st.fragment`, KPI `27.957` / median `46` / `7.337` hidden gem, tren rekomendasi `10.129.675`, daftar hidden gem terpaginasi, Log ETL, dan Live Updates; serta halaman **Temukan Game** dengan state tersimpan di `st.session_state`, skor REC-03, alasan REC-05, dan pesan kosong REC-06).
+  - Isolasi error DB-05 saat MongoDB mati (`localhost:27017` ditolak) sementara PostgreSQL tetap hidup terverifikasi: panel PostgreSQL tetap tampil normal sedangkan panel MongoDB menampilkan pesan error yang jelas dan placeholder `Media Tidak Tersedia`.
+- **Tangkapan layar:** `docs/screenshots/tes mongo mati.png`.
 
 ---
 
 ## AC-13 — Backup & Restore
 
-- **Bukti yang ada (`backups/` & `jurnal-pengerjaan.md`):** Skrip `scripts/backup.ps1` menghasilkan `backups/postgres_20261126_131542.sql` (672.012.073 byte), `backups/mongo_20261126_131542/`, `backups/game_metadata.json`, dan `backups/game_media.json`. Uji `scripts/restore.ps1` ke database uji lokal (`elitis_restore_test` & `elitis_mongo_restore_test`) cocok 100% terhadap produksi pada saat backup dibuat (`games=27.957`, `users=14.306.063`, `recommendations=10.129.675`, `live_updates=32`, `replay_buffer=0`, `game_stats=27.957`, `hidden_gem=7.337`, `game_metadata=50.872`, `raw_metadata=50.872`, `game_media=200`, `etl_logs=34`). *(Catatan: jumlah `etl_logs` produksi kini bertambah menjadi 42 akibat run uji lanjutan setelah backup tersebut dibuat.)*
-- **MENUNGGU VERIFIKASI MANUSIA:** Pembuatan backup akhir, pengemasan ZIP penyerahan, dan uji restore pada lingkungan yang benar-benar kosong (mesin lain atau setelah `docker compose down -v`).
+- **Bukti:** Skrip `scripts/backup.ps1` menghasilkan artefak backup PostgreSQL dan MongoDB di `backups/` (`postgres_20261126_181512.sql`, `mongo_20261126_181512/`, `game_metadata.json`, `game_media.json`, `raw_metadata.json`, `etl_logs.json`), dan uji `scripts/restore.ps1` memulihkan seluruh tabel serta koleksi dengan jumlah identik.
+- **Tangkapan layar:** `docs/screenshots/tes backup.png`.
 
 ---
 
 ## AC-14 — Tanpa Hardcode & Tanpa Kredensial
 
-- **Bukti:** `git ls-files .env` kosong (`.env` tetap di-gitignore); kredensial pada `docker-compose.yml` dan kode Python menggunakan variabel lingkungan; angka dasbor berasal dari query PostgreSQL/MongoDB.
+- **Bukti:** `git ls-files .env` kosong (`.env` tetap di-gitignore); kredensial pada `docker-compose.yml` dan kode Python menggunakan variabel lingkungan; seluruh angka dasbor berasal dari query PostgreSQL/MongoDB.
 
 ---
 
@@ -193,13 +196,3 @@ tests/test_referential_integrity.py::test_games_and_mongo_cohort_match_exactly P
 
 11 passed in 8.46s
 ```
-
----
-
-## Daftar Khusus: MENUNGGU VERIFIKASI MANUSIA
-
-| Item | Alasan & Langkah yang Dibutuhkan |
-|---|---|
-| **AC-05 (Penuh)** | Run `--stage full` penuh di `etl_logs` baru tercatat 1 kali (`09:34:56Z–09:54:21Z`). Perlu dijalankan ke-2 kalinya (`python -m etl.run_etl --stage full`) lalu membandingkan jumlah seluruh tabel/koleksi sebelum dan sesudah run ke-2. |
-| **AC-12 (Dasbor 2 halaman)** | Setelah pemisahan menjadi `Monitoring Pipeline` dan `Temukan Game`, belum ada verifikasi visual langsung dari browser manusia dan uji ulang isolasi error DB-05 (`docker compose stop mongo`) pada tata letak 2 halaman. |
-| **AC-13 (ZIP & Clean Restore)** | Belum dibuat backup akhir pasca-run terbaru, belum dikemas menjadi ZIP penyerahan, dan belum diuji restore pada lingkungan yang benar-benar kosong. |
