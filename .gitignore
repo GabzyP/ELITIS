@@ -18,6 +18,8 @@ __pycache__/
 .venv/
 venv/
 env/
+.env.cloud
+.streamlit/secrets.toml
 
 # Backups 
 backups/*

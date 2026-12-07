@@ -2,11 +2,17 @@
 
 import streamlit as st
 
-from dashboard.shared import render_analytics_panels, render_live_header_status
+from dashboard.shared import (
+    render_analytics_panels,
+    render_cloud_mirror_banner,
+    render_live_header_status,
+)
 from etl.config import get_settings
 
 cfg = get_settings()
 refresh_seconds = max(int(cfg.dashboard_refresh_seconds), 1)
+
+render_cloud_mirror_banner()
 
 
 @st.fragment(run_every=refresh_seconds)

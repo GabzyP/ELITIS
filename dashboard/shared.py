@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -11,6 +12,17 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+try:
+    for _secret_key, _secret_val in st.secrets.items():
+        if (
+            isinstance(_secret_key, str)
+            and _secret_key not in os.environ
+            and not isinstance(_secret_val, dict)
+        ):
+            os.environ[_secret_key] = str(_secret_val)
+except Exception:
+    pass
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -32,6 +44,19 @@ PLATFORM_COL_MAP = {
     "Mac": "mac",
     "Linux": "linux",
 }
+
+CLOUD_MIRROR_BANNER_TEXT = (
+    "Cermin cloud ELITIS — snapshot 7 Desember 2026. "
+    "Agregat dan hidden gem lengkap dari data produksi; "
+    "tabel recommendations berupa sampel sistematis ±2,5%. "
+    "Database produksi penuh berjalan lokal (Docker)."
+)
+
+
+def render_cloud_mirror_banner() -> None:
+    """Tampilkan label penanda cermin cloud bila berjalan dalam mode cloud."""
+    if os.getenv("ELITIS_DEPLOYMENT") == "cloud":
+        st.info(CLOUD_MIRROR_BANNER_TEXT)
 
 
 # ---------------------------------------------------------------------------
