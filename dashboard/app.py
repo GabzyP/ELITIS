@@ -60,7 +60,6 @@ def main() -> None:
     inject_steam_red_theme_css()
 
     cfg = get_settings()
-    refresh_seconds = max(int(cfg.dashboard_refresh_seconds), 1)
     kpis, kpi_err = _cached_pg_kpis()
 
     render_hero_section(cfg, kpis)
@@ -84,11 +83,7 @@ def main() -> None:
     elif active_tab == "Jelajahi Game":
         render_jelajahi_tab(cfg)
     elif active_tab == "Pipeline":
-        @st.fragment(run_every=refresh_seconds)
-        def _pipeline_fragment() -> None:
-            render_pipeline_tab_content(cfg)
-
-        _pipeline_fragment()
+        render_pipeline_tab_content(cfg)
     elif active_tab == "Kualitas Data":
         render_kualitas_data_tab(cfg)
 

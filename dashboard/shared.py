@@ -204,8 +204,37 @@ def inject_steam_red_theme_css() -> None:
             max-width: 1200px !important;
             margin: 0 auto !important;
         }}
+        [data-testid="stHeading"],
+        [data-testid="stHeadingWithActionElements"],
+        [data-testid="stHeading"] h1,
+        [data-testid="stHeading"] h2,
+        [data-testid="stHeading"] h3,
+        [data-testid="stHeading"] h4,
+        [data-testid="stHeading"] span,
+        [data-testid="stHeading"] a,
+        .stMarkdown h2,
+        .stMarkdown h3,
+        .stMarkdown h4 {{
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }}
+        [data-testid="stHeading"] h2,
+        [data-testid="stHeading"] h3,
+        .stMarkdown h4 {{
+            color: #F1F3F5 !important;
+            font-weight: 800 !important;
+            border-left: 3px solid #E5484D !important;
+            padding-left: 0.65rem !important;
+            border-radius: 0 !important;
+        }}
+        div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stHeading"] h3,
+        div[data-testid="stVerticalBlockBorderWrapper"] .stMarkdown h3 {{
+            border-left: 0 !important;
+            padding-left: 0 !important;
+        }}
         .elitis-hero-head {{
-            padding: 0.4rem 0 0.35rem 0;
+            padding: 0.15rem 0 0.25rem 0;
         }}
         .elitis-hero-h1 {{
             font-family: var(--elitis-sans);
@@ -215,6 +244,9 @@ def inject_steam_red_theme_css() -> None:
             letter-spacing: -0.03em;
             margin: 0 0 0.4rem 0;
             color: #F1F3F5;
+            background: transparent !important;
+            border-left: 0 !important;
+            padding-left: 0 !important;
         }}
         .elitis-hero-h1 em {{
             font-style: normal;
@@ -224,29 +256,35 @@ def inject_steam_red_theme_css() -> None:
             font-size: 1.02rem;
             font-weight: 700;
             color: #E8B33C;
-            margin-bottom: 0.55rem;
+            margin-bottom: 0.5rem;
         }}
         .elitis-hero-tagline {{
-            font-size: 1.02rem;
+            font-size: 1.0rem;
             color: #CBD5E1;
-            max-width: 540px;
-            margin: 0 0 0.9rem 0;
+            max-width: 560px;
+            margin: 0 0 0.85rem 0;
             line-height: 1.55;
         }}
         .elitis-live-strip {{
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             align-items: center;
-            gap: 0.45rem 1.25rem;
+            gap: 0.4rem;
             font-family: var(--elitis-mono);
-            font-size: 0.78rem;
-            color: #9AA4B2;
-            margin: 0.25rem 0 0.85rem 0;
+            font-size: 0.70rem;
+            color: #CBD5E1;
+            margin: 0.85rem 0 0 0;
         }}
         .elitis-live-item {{
             display: inline-flex;
             align-items: center;
-            gap: 0.45rem;
+            gap: 0.38rem;
+            background: rgba(20, 24, 32, 0.88);
+            border: 1px solid #2A313D;
+            border-radius: 99px;
+            padding: 0.22rem 0.56rem;
+            white-space: nowrap;
+            flex-shrink: 0;
         }}
         .elitis-dot {{
             display: inline-block;
@@ -588,6 +626,9 @@ def inject_steam_red_theme_css() -> None:
             display: none !important;
         }}
         @media (max-width: 900px) {{
+            .elitis-live-strip {{
+                flex-wrap: wrap;
+            }}
             .elitis-strip-grid {{
                 grid-template-columns: 1fr 1fr;
             }}
@@ -1259,6 +1300,7 @@ def compute_top_categories_and_gems(
 
     top_categories: list[dict[str, Any]] = []
     best_per_category: list[dict[str, Any]] = []
+    seen_app_ids: set[int] = set()
 
     for entry in tag_agg:
         tag_name = str(entry["_id"])
@@ -1274,7 +1316,12 @@ def compute_top_categories_and_gems(
             matching_gems.sort(
                 key=lambda g: (-g["positive_ratio"], -g["total_reviews"], g["app_id"])
             )
-            best_gem = dict(matching_gems[0])
+            chosen = next(
+                (g for g in matching_gems if int(g["app_id"]) not in seen_app_ids),
+                matching_gems[0],
+            )
+            seen_app_ids.add(int(chosen["app_id"]))
+            best_gem = dict(chosen)
             best_gem["category"] = tag_name
             best_gem["category_count"] = game_count
             best_per_category.append(best_gem)
@@ -1332,6 +1379,11 @@ def _cached_top10() -> tuple[pd.DataFrame | None, str | None]:
 
 
 @st.cache_data(ttl=300, show_spinner=False)
+def _cached_live_updates(limit: int = 20) -> tuple[dict[str, Any] | None, str | None]:
+    return fetch_pg_live_updates(get_settings(), limit=limit)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
 def _cached_ringkasan_summary(cohort_bucket: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]] | None:
     games_df, pg_err = _cached_game_stats(cohort_bucket)
     mongo_meta, mongo_err = _cached_cohort_metadata(cohort_bucket)
@@ -1357,11 +1409,49 @@ def _current_ttl_bucket(cfg: Settings) -> int:
 def _format_dt(dt_val: Any) -> str:
     if dt_val is None or (isinstance(dt_val, float) and pd.isna(dt_val)):
         return "Belum ada"
+    if isinstance(dt_val, pd.Timestamp):
+        if pd.isna(dt_val):
+            return "Belum ada"
+        dt_val = dt_val.to_pydatetime()
     if isinstance(dt_val, datetime):
         if dt_val.tzinfo is None:
             dt_val = dt_val.replace(tzinfo=timezone.utc)
-        return dt_val.astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+        local_dt = dt_val.astimezone()
+        tz_raw = local_dt.tzname() or ""
+        if "SE Asia" in tz_raw or tz_raw == "+07":
+            tz_short = "WIB"
+        elif tz_raw in ("UTC", "GMT", "+00"):
+            tz_short = "UTC"
+        elif len(tz_raw) <= 5 and tz_raw:
+            tz_short = tz_raw
+        else:
+            tz_short = local_dt.strftime("%z") or "UTC"
+        return f"{local_dt.strftime('%Y-%m-%d %H:%M:%S')} {tz_short}".strip()
     return str(dt_val)
+
+
+def _format_live_updates_display_df(live_df: pd.DataFrame) -> pd.DataFrame:
+    """Format tabel Live Updates untuk presentasi tanpa nilai 'None' mentah."""
+    if live_df.empty:
+        return live_df
+    disp = live_df.copy()
+    for col in ("prev_price_usd", "latest_price_usd"):
+        if col in disp.columns:
+            disp[col] = disp[col].map(lambda v: "—" if pd.isna(v) else f"${float(v):.2f}")
+    if "delta_price_usd" in disp.columns:
+        disp["delta_price_usd"] = disp["delta_price_usd"].map(
+            lambda v: "—" if pd.isna(v) else f"{float(v):+.2f}"
+        )
+    for col in ("prev_steam_recs", "latest_steam_recs"):
+        if col in disp.columns:
+            disp[col] = disp[col].map(lambda v: "—" if pd.isna(v) else f"{int(v):,}")
+    if "latest_polled_at" in disp.columns:
+        disp["latest_polled_at"] = disp["latest_polled_at"].map(
+            lambda v: "—" if pd.isna(v) else _format_dt(v)
+        )
+    for col in disp.columns:
+        disp[col] = disp[col].map(lambda v: "—" if v is None or (isinstance(v, float) and pd.isna(v)) else v)
+    return disp
 
 
 def _snippet(text: str, max_len: int = 200) -> str:
@@ -1554,11 +1644,18 @@ def render_live_header_status(cfg: Settings) -> None:
         else:
             col_sync.metric("Sinkron Live Updates Terakhir", "Belum ada polling")
 
-    col_refresh.metric(
-        "Auto-Refresh Dasbor",
-        f"Aktif tiap {cfg.dashboard_refresh_seconds} dtk",
-        delta=f"Diperbarui {_format_dt(datetime.now(timezone.utc))}",
-    )
+    if is_cloud_mode():
+        col_refresh.metric(
+            "Pembaruan Data",
+            "Data snapshot",
+            delta="Diperbarui saat ekspor ulang",
+        )
+    else:
+        col_refresh.metric(
+            "Auto-Refresh Pipeline",
+            f"Aktif tiap {cfg.dashboard_refresh_seconds} dtk",
+            delta=f"Diperbarui {_format_dt(datetime.now(timezone.utc))}",
+        )
 
 
 def render_analytics_panels(cfg: Settings) -> None:
@@ -1861,7 +1958,7 @@ def render_analytics_panels(cfg: Settings) -> None:
             if live_df.empty:
                 st.info("Belum ada data pada tabel `live_updates`.")
             else:
-                st.dataframe(live_df, width="stretch", hide_index=True)
+                st.dataframe(_format_live_updates_display_df(live_df), width="stretch", hide_index=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1940,6 +2037,12 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
             else "elitis-dot err"
         )
 
+    cloud_mode = is_cloud_mode()
+    if cloud_mode:
+        refresh_badge = "Data snapshot — diperbarui saat ekspor ulang"
+    else:
+        refresh_badge = f"Auto-Refresh Pipeline: Aktif tiap {cfg.dashboard_refresh_seconds} dtk"
+
     col_left, col_right = st.columns([1.15, 0.85], gap="large", vertical_alignment="center")
     with col_left:
         _html(
@@ -1950,11 +2053,6 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
                 <p class="elitis-hero-tagline">
                     Menemukan game indie niche berkualitas dari <strong>{total_games_text}</strong> game indie Steam yang dianalisis.
                 </p>
-                <div class="elitis-live-strip">
-                    <span class="elitis-live-item"><span class="{dot_cls}"></span>{etl_status_txt}</span>
-                    <span class="elitis-live-item">{poll_sync_txt}</span>
-                    <span class="elitis-live-item">Auto-Refresh Dasbor: Aktif tiap {cfg.dashboard_refresh_seconds} dtk</span>
-                </div>
             </div>
             """
         )
@@ -1996,6 +2094,16 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
             </div>
             """
         )
+
+    _html(
+        f"""
+        <div class="elitis-live-strip">
+            <span class="elitis-live-item"><span class="{dot_cls}"></span>{etl_status_txt}</span>
+            <span class="elitis-live-item">{poll_sync_txt}</span>
+            <span class="elitis-live-item">{refresh_badge}</span>
+        </div>
+        """
+    )
 
     if st.session_state.get("random_hidden_gem_err"):
         st.error(st.session_state["random_hidden_gem_err"])
@@ -2475,63 +2583,101 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
 
     # 3. Log ETL & Live Updates
     st.subheader("Log ETL & Live Updates")
-    col_logs, col_live = st.columns(2)
+    if cloud_mode:
+        _render_pipeline_live_panels(cfg, cloud_mode=True, live_fresh=False)
+    else:
+        refresh_seconds = max(int(cfg.dashboard_refresh_seconds), 1)
 
-    logs_data, logs_err = _cached_etl_logs()
+        @st.fragment(run_every=refresh_seconds)
+        def _live_pipeline_fragment() -> None:
+            _render_pipeline_live_panels(cfg, cloud_mode=False, live_fresh=True)
 
-    with col_logs:
-        st.markdown("**Log ETL Terakhir per Tahap (MongoDB `etl_logs`)**")
-        if logs_err or logs_data is None:
-            st.error(logs_err or "Gagal memuat log ETL.")
-        elif not logs_data["latest_per_stage"]:
-            st.info("Belum ada catatan di koleksi `etl_logs`.")
-        else:
-            logs_df = pd.DataFrame(
-                [
-                    {
-                        "stage": doc.get("stage"),
-                        "status": doc.get("status"),
-                        "rows_read": doc.get("rows_read"),
-                        "rows_loaded": doc.get("rows_loaded"),
-                        "rows_discarded": doc.get("rows_discarded"),
-                        "finished_at": _format_dt(doc.get("finished_at")),
-                        "notes": doc.get("notes", ""),
-                    }
-                    for doc in logs_data["latest_per_stage"]
-                ]
-            )
-            st.dataframe(logs_df, width="stretch", hide_index=True)
-            if cloud_mode:
-                st.caption(
-                    "Catatan cermin cloud: `etl_logs` di Atlas merupakan salinan log eksekusi pipeline penuh dari produksi lokal."
-                )
+        _live_pipeline_fragment()
 
-    with col_live:
-        st.markdown("**Live Updates (Sinkron Polling & Perubahan Harga Terakhir)**")
-        if logs_err:
-            st.warning(f"Waktu sinkron dari MongoDB tidak tersedia ({logs_err}).")
-        elif logs_data and logs_data["latest_polling"]:
-            poll_doc = logs_data["latest_polling"]
-            st.caption(
-                f"Waktu sinkron polling terakhir: **{_format_dt(poll_doc.get('finished_at'))}** "
-                f"(status: `{poll_doc.get('status')}`)"
-            )
-        else:
-            st.caption("Waktu sinkron polling terakhir: belum ada run polling.")
 
+def _render_pipeline_live_panels(
+    cfg: Settings,
+    cloud_mode: bool,
+    live_fresh: bool,
+) -> None:
+    """Render panel penuh Log ETL & Live Updates (refresh tiap 5s hanya pada mode lokal)."""
+    if live_fresh:
+        logs_data, logs_err = fetch_mongo_etl_logs(cfg)
         live_res, live_err = fetch_pg_live_updates(cfg, limit=20)
-        if live_err or live_res is None:
-            st.error(live_err or "Gagal memuat `live_updates` dari PostgreSQL.")
-        else:
-            live_df = live_res["df"]
+    else:
+        logs_data, logs_err = _cached_etl_logs()
+        live_res, live_err = _cached_live_updates(limit=20)
+
+    st.markdown("**Log ETL Terakhir per Tahap (MongoDB `etl_logs`)**")
+    if logs_err or logs_data is None:
+        st.error(logs_err or "Gagal memuat log ETL.")
+    elif not logs_data["latest_per_stage"]:
+        st.info("Belum ada catatan di koleksi `etl_logs`.")
+    else:
+        logs_df = pd.DataFrame(
+            [
+                {
+                    "stage": doc.get("stage"),
+                    "status": doc.get("status"),
+                    "rows_read": doc.get("rows_read"),
+                    "rows_loaded": doc.get("rows_loaded"),
+                    "rows_discarded": doc.get("rows_discarded"),
+                    "finished_at": _format_dt(doc.get("finished_at")),
+                    "notes": doc.get("notes", ""),
+                }
+                for doc in logs_data["latest_per_stage"]
+            ]
+        )
+        st.dataframe(
+            logs_df,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "stage": st.column_config.TextColumn("stage", width=155),
+                "status": st.column_config.TextColumn("status", width="small"),
+                "finished_at": st.column_config.TextColumn("finished_at", width="medium"),
+                "notes": st.column_config.TextColumn("notes", width="large"),
+            },
+        )
+        if cloud_mode:
             st.caption(
-                f"Total observasi di `live_updates`: **{live_res['total_observations']:,}** "
-                f"pada **{live_res['distinct_apps']:,}** game."
+                "Catatan cermin cloud: `etl_logs` di Atlas merupakan salinan log eksekusi pipeline penuh dari produksi lokal."
             )
-            if live_df.empty:
-                st.info("Belum ada data pada tabel `live_updates`.")
-            else:
-                st.dataframe(live_df, width="stretch", hide_index=True)
+
+    st.markdown("**Live Updates (Sinkron Polling & Perubahan Harga Terakhir)**")
+    if logs_err:
+        st.warning(f"Waktu sinkron dari MongoDB tidak tersedia ({logs_err}).")
+    elif logs_data and logs_data["latest_polling"]:
+        poll_doc = logs_data["latest_polling"]
+        st.caption(
+            f"Waktu sinkron polling terakhir: **{_format_dt(poll_doc.get('finished_at'))}** "
+            f"(status: `{poll_doc.get('status')}`)"
+        )
+    else:
+        st.caption("Waktu sinkron polling terakhir: belum ada run polling.")
+
+    if live_err or live_res is None:
+        st.error(live_err or "Gagal memuat `live_updates` dari PostgreSQL.")
+    else:
+        live_df = live_res["df"]
+        st.caption(
+            f"Total observasi di `live_updates`: **{live_res['total_observations']:,}** "
+            f"pada **{live_res['distinct_apps']:,}** game."
+        )
+        if live_df.empty:
+            st.info("Belum ada data pada tabel `live_updates`.")
+        else:
+            st.dataframe(
+                _format_live_updates_display_df(live_df),
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "title": st.column_config.TextColumn("title", width="medium"),
+                    "latest_polled_at": st.column_config.TextColumn(
+                        "latest_polled_at", width="medium"
+                    ),
+                },
+            )
 
 
 def _completeness_color(pct: float) -> str:
