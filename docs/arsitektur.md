@@ -1,4 +1,4 @@
-[← Kembali ke README](../README.md) · [Laporan](../laporan.md) · **Arsitektur** · [Keputusan Desain](keputusan-desain.md) · [Pengujian](pengujian.md) · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
+[← Kembali ke README](../README.md) · [Laporan](laporan.md) · **Arsitektur** · [Keputusan Desain](keputusan-desain.md) · [Pengujian](pengujian.md) · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
 
 ---
 

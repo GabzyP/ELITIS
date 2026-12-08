@@ -1,4 +1,4 @@
-[← Kembali ke README](../README.md) · [Arsitektur](arsitektur.md) · **Keputusan Desain** · [Pengujian](pengujian.md) · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
+[← Kembali ke README](../README.md) · [Laporan](laporan.md) · [Arsitektur](arsitektur.md) · **Keputusan Desain** · [Pengujian](pengujian.md) · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
 
 ---
 
@@ -45,3 +45,4 @@ Catatan ringkas keputusan teknis yang diambil selama pengerjaan proyek.
   - **Pemantau sistem/pipeline** membutuhkan ringkasan kesehatan ETL, KPI, tren agregat, dan polling real-time (halaman *Monitoring Pipeline*).
   - **Pemain yang mencari game** membutuhkan antarmuka fokus untuk menyaring tag, budget, dan platform tanpa terganggu metrik operasional ataupun refresh berkala (halaman *Temukan Game*).
 - **Klarifikasi terhadap rancangan awal (DB-02):** Urutan panel pada rancangan (header status ETL → KPI → Saturasi Tags & Harga vs Positive Ratio → Tren Rekomendasi & Top 10 → daftar Hidden Gems, Log ETL terakhir, Live Updates) tetap berlaku utuh di dalam halaman **Monitoring Pipeline**, sedangkan mode *Temukan Game Untukmu* berdiri pada halaman tersendiri dengan satu sumber kebenaran fungsi skor, alasan, dan filter D-6/REC-01..REC-06.
+- **Pembaruan Struktur Terbaru (Halaman Tunggal 4 Tab):** Pada penyempurnaan antarmuka berikutnya, kedua halaman tersebut disatukan kembali ke dalam satu halaman utama di `dashboard/app.py` (dengan 4 tab pil: *Ringkasan*, *Jelajahi Game*, *Pipeline*, dan *Kualitas Data*) sambil mempertahankan penuh logika skor, filter, dan auto-refresh 5 detik khusus panel live `Pipeline` di mode lokal.

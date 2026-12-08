@@ -1,4 +1,4 @@
-[← Kembali ke README](../README.md) · [Arsitektur](arsitektur.md) · [Keputusan Desain](keputusan-desain.md) · **Pengujian** · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
+[← Kembali ke README](../README.md) · [Laporan](laporan.md) · [Arsitektur](arsitektur.md) · [Keputusan Desain](keputusan-desain.md) · **Pengujian** · [Catatan Teknis](catatan-teknis.md) · [Jurnal](jurnal-pengerjaan.md) · [Eksplorasi Data](eksplorasi-data.md)
 
 ---
 
@@ -158,7 +158,7 @@ Seluruh butir U-1..U-12 terjawab melalui pemeriksaan eksplorasi di [eksplorasi-d
 ## AC-12 — Panel Dasbor & Isolasi Error
 
 - **Bukti:**
-  - Seluruh panel §8.3 menampilkan data sesuai sumbernya pada kedua halaman dasbor (**Monitoring Pipeline** dengan auto-refresh 5 detik via `@st.fragment`, KPI `27.957` / median `46` / `7.337` hidden gem, tren rekomendasi `10.129.675`, daftar hidden gem terpaginasi, Log ETL, dan Live Updates; serta halaman **Temukan Game** dengan state tersimpan di `st.session_state`, skor REC-03, alasan REC-05, dan pesan kosong REC-06).
+  - Seluruh panel §8.3 menampilkan data sesuai sumbernya pada dasbor (**Monitoring Pipeline** / tab **Pipeline** dengan auto-refresh 5 detik via `@st.fragment`, KPI `27.957` / median `46` / `7.337` hidden gem, tren rekomendasi `10.129.675`, daftar hidden gem terpaginasi, Log ETL, dan Live Updates; serta **Temukan Game** / tab **Jelajahi Game** dengan state tersimpan di `st.session_state`, skor REC-03, alasan REC-05, dan pesan kosong REC-06; kini terpadu dalam antarmuka halaman tunggal 4 tab di `dashboard/app.py`).
   - Isolasi error DB-05 saat MongoDB mati (`localhost:27017` ditolak) sementara PostgreSQL tetap hidup terverifikasi: panel PostgreSQL tetap tampil normal sedangkan panel MongoDB menampilkan pesan error yang jelas dan placeholder `Media Tidak Tersedia`.
 - **Tangkapan layar:** `docs/screenshots/tes mongo mati.png`.
 

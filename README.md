@@ -178,9 +178,14 @@ Detail lengkap arsitektur poliglot, batas tanggung jawab antar-basis data, dan s
       <p align="center"><img src="docs/screenshots/ondemand_page100.png" alt="Penjelajah Hidden Gems Halaman 100 dengan Gambar CDN On-Demand" width="100%" /></p>
       <p align="center"><strong>Penjelajah 367 Halaman (Hal. 100) &mdash; CDN On-Demand</strong></p>
     </td>
+  <tr>
     <td width="50%" valign="top">
       <p align="center"><img src="docs/screenshots/ondemand_search_nontracked.png" alt="Pencarian Game Non-Terlacak Mustache in Hell" width="100%" /></p>
-      <p align="center"><strong>Kartu Hasil Pencarian Game Non-Terlacak + Mobile</strong></p>
+      <p align="center"><strong>Kartu Hasil Pencarian Game Non-Terlacak</strong></p>
+    </td>
+    <td width="50%" valign="top">
+      <p align="center"><img src="docs/screenshots/halaman_mobile.png" alt="Tampilan Responsif Seluler ELITIS" width="60%" /></p>
+      <p align="center"><strong>Tampilan Responsif Seluler (390px)</strong></p>
     </td>
   </tr>
 </table>
@@ -339,7 +344,6 @@ ELITIS/
 ├── .env.example                  # Template variabel lingkungan
 ├── requirements.txt              # Dependensi Python
 ├── README.md
-├── laporan.md                    # Laporan pemenuhan komponen & persyaratan proyek
 │
 ├── data/
 │   ├── incoming/                 # Dataset Kaggle mentah (di-gitignore)
@@ -369,6 +373,7 @@ ELITIS/
 ├── scripts/                      # backup.ps1/.sh, restore.ps1/.sh, export-cloud.ps1, load-cloud.ps1
 ├── tests/                        # 6 berkas pytest (11 kasus uji otomatis)
 └── docs/
+    ├── laporan.md                # Laporan pemenuhan komponen & persyaratan proyek
     ├── arsitektur.md             # Arsitektur poliglot & alur data
     ├── keputusan-desain.md       # Keputusan desain teknis & aturan bisnis
     ├── catatan-teknis.md         # Kendala teknis & mitigasi
@@ -479,7 +484,7 @@ Seluruh **11 kasus uji** dalam 6 berkas `pytest` berjalan dan lulus (`11 passed 
   Referensi Dokumen Proyek
 </h3>
 
-- [Laporan Pemenuhan Komponen Proyek](laporan.md)
+- [Laporan Pemenuhan Komponen Proyek](docs/laporan.md)
 - [Arsitektur Basis Data Poliglot &amp; Aliran Data](docs/arsitektur.md)
 - [Keputusan Desain Teknis](docs/keputusan-desain.md)
 - [Laporan Verifikasi Pengujian (AC-00 s.d. AC-14)](docs/pengujian.md)
