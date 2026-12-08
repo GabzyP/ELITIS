@@ -35,9 +35,9 @@
     <rect width="248" height="212" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1.2" />
     <rect width="248" height="4" rx="2" fill="#E5484D" />
     <text x="16" y="28" fill="#E5484D" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">2. EXTRACT &amp; TRANSFORM</text>
-    <text x="16" y="52" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">ETL Chunked &amp; D-1 Filter</text>
+    <text x="16" y="52" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">ETL Chunked &amp; Filter Indie</text>
     <line x1="16" y1="66" x2="232" y2="66" stroke="#2A313D" stroke-width="1" />
-    <text x="16" y="90" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Filter Kohort Indie (D-1)</text>
+    <text x="16" y="90" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Filter Kohort Indie</text>
     <text x="16" y="112" fill="#9AA4B2" font-family="Consolas, monospace" font-size="11.5">27.957 lolos · 22.915 buang</text>
     <text x="16" y="138" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Chunk 100k + Drop Orphan</text>
     <text x="16" y="160" fill="#9AA4B2" font-family="Consolas, monospace" font-size="11.5">10.129.675 rekomendasi sah</text>
@@ -63,7 +63,7 @@
       <text x="16" y="24" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8">3B. RELATIONAL WAREHOUSE</text>
       <text x="16" y="45" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">PostgreSQL 16 / Supabase</text>
       <text x="16" y="68" fill="#CBD5E1" font-family="Consolas, monospace" font-size="11.5">games · users · recommendations</text>
-      <text x="16" y="88" fill="#CBD5E1" font-family="Consolas, monospace" font-size="11.5">live_updates · game_stats (D-3)</text>
+      <text x="16" y="88" fill="#CBD5E1" font-family="Consolas, monospace" font-size="11.5">live_updates · game_stats</text>
     </g>
   </g>
 
@@ -79,7 +79,7 @@
     <text x="16" y="52" fill="#F1F3F5" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Streamlit 4-Tab UI</text>
     <line x1="16" y1="66" x2="230" y2="66" stroke="#2A313D" stroke-width="1" />
     <text x="16" y="90" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Ringkasan &amp; Gem Kategori</text>
-    <text x="16" y="112" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Jelajahi (Skor D-6 &amp; 367 Hal.)</text>
+    <text x="16" y="112" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Jelajahi (Skor &amp; 367 Hal.)</text>
     <text x="16" y="134" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Pipeline (Live 5s + Corong)</text>
     <text x="16" y="156" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">· Kualitas Data (Audit 0-Orphan)</text>
     <text x="16" y="186" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Lokal Produksi &amp; Cermin Cloud</text>

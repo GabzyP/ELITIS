@@ -1599,7 +1599,7 @@ def render_recommendation_section(cfg: Settings) -> None:
 
     st.caption(
         f"Menampilkan **{len(ranked)}** rekomendasi terbaik (maksimal 20) "
-        "berdasarkan skor rule-based D-6."
+        "berdasarkan skor rekomendasi rule-based."
     )
 
     media_map, media_err = _cached_media_map(tuple(sorted(int(item["app_id"]) for item in ranked)))
@@ -1669,8 +1669,8 @@ def render_analytics_panels(cfg: Settings) -> None:
         k1, k2, k3, k4 = st.columns(4)
         k1.metric("Total Game Indie", f"{kpis['total_games']:,}")
         k2.metric("Rata-rata Positive Ratio", f"{kpis['avg_positive_ratio'] * 100:.2f}%")
-        k3.metric("Median Total Reviews (D-2)", f"{kpis['median_total_reviews']:,.0f}")
-        k4.metric("Jumlah Hidden Gems (D-3)", f"{kpis['hidden_gem_count']:,}")
+        k3.metric("Median Total Reviews", f"{kpis['median_total_reviews']:,.0f}")
+        k4.metric("Jumlah Hidden Gems", f"{kpis['hidden_gem_count']:,}")
 
     st.divider()
 
@@ -1741,7 +1741,7 @@ def render_analytics_panels(cfg: Settings) -> None:
                     x=hg["price_usd"],
                     y=hg["positive_ratio"],
                     mode="markers",
-                    name="Hidden Gem (D-3)",
+                    name="Hidden Gem",
                     text=hg["title"],
                     marker=dict(size=5, color="#10b981", opacity=0.75),
                 )
@@ -2060,7 +2060,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
         col_search, col_btn = st.columns([2.6, 1.15], vertical_alignment="bottom")
         with col_search:
             st.text_input(
-                "Cari game atau tag...",
+                "Cari game...",
                 key="hero_search_input",
                 label_visibility="collapsed",
                 placeholder="Cari game atau tag...",
@@ -2168,13 +2168,13 @@ def render_kpi_ribbon(
             "kpi-teal",
             format_id_int(kpis["median_total_reviews"]),
             "median ulasan cohort",
-            "Ambang batas D-2",
+            "Ambang batas ulasan",
         ),
         (
             "kpi-light",
             format_id_int(cfg.tracked_limit),
             "game terlacak live",
-            "Prioritas pantauan Steam (D-4)",
+            "Prioritas pantauan harga Steam",
         ),
     ]
     cells_html = "".join(
@@ -2480,7 +2480,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                     x=hg["price_usd"],
                     y=hg["positive_ratio"],
                     mode="markers",
-                    name="Hidden Gem (D-3)",
+                    name="Hidden Gem",
                     text=hg["title"],
                     marker=dict(size=5, color="#2FBF9B", opacity=0.75),
                 )
@@ -2691,12 +2691,7 @@ def _completeness_color(pct: float) -> str:
 def render_kualitas_data_tab(cfg: Settings) -> None:
     """Tab Kualitas Data: 2-kolom kelengkapan + konsistensi dan kotak keterbatasan data."""
     del cfg
-    st.subheader("Kualitas data, apa adanya")
-    if is_cloud_mode():
-        st.caption(
-            "Catatan cermin cloud: metrik audit di bawah berasal dari verifikasi database produksi penuh; "
-            "tabel `recommendations` dan `users` di cermin cloud berisi sampel sistematis ±2,5%."
-        )
+    st.subheader("Kualitas data")
 
     col_left, col_right = st.columns([1.0, 1.15], gap="large")
 
@@ -2735,7 +2730,7 @@ def render_kualitas_data_tab(cfg: Settings) -> None:
                 {"Pemeriksaan": "Hidden gem melanggar definisi", "Jumlah": "0", "Status": "Baik"},
                 {
                     "Pemeriksaan": "Rasio minimum hidden gem",
-                    "Jumlah": "0,8000 (tepat di ambang D-3)",
+                    "Jumlah": "0,8000 (tepat di batas minimum)",
                     "Status": "Baik",
                 },
                 {
@@ -2754,7 +2749,7 @@ def render_kualitas_data_tab(cfg: Settings) -> None:
         <div class="elitis-limit-box">
             <strong>Keterbatasan data sumber &amp; API:</strong><br/>
             (a) Sebagian game terkenal (<em>RimWorld</em>, <em>Stardew Valley</em>, <em>Terraria</em>, <em>Hades</em>)
-            memiliki <code>tags</code> kosong di metadata sumber Kaggle sehingga berada di luar cohort D-1.<br/>
+            memiliki <code>tags</code> kosong di metadata sumber Kaggle sehingga berada di luar kohort Indie.<br/>
             (b) Steam Store API <code>appdetails</code> mengembalikan <code>recommendations = null</code> untuk game yang dilacak,
             sehingga live polling hanya melacak harga.
         </div>

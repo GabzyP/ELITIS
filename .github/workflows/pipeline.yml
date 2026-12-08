@@ -1,0 +1,127 @@
+name: Pipeline ETL
+
+on:
+  schedule:
+    - cron: "23 21 * * *" # 21:23 UTC = 04:23 WIB, setiap hari
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "etl/**"
+      - "sql/**"
+      - ".github/workflows/pipeline.yml"
+
+jobs:
+  pipeline-sampel:
+    name: Pipeline penuh pada data sampel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: elitis
+          POSTGRES_USER: elitis
+          POSTGRES_PASSWORD: elitis-sampel
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U elitis -d elitis"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PG_HOST: localhost
+      PG_PORT: "5432"
+      PG_DB: elitis
+      PG_USER: elitis
+      PG_PASSWORD: elitis-sampel
+      MONGO_URI: mongodb://localhost:27017
+      MONGO_DB: elitis
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Tampilkan berkas sampel yang akan diproses
+        run: ls -la data/samples/
+
+      - name: Terapkan skema PostgreSQL (sql/schema.sql)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import psycopg
+
+          sql = Path("sql/schema.sql").read_text(encoding="utf-8")
+          with psycopg.connect(
+              host="localhost", port=5432, dbname="elitis",
+              user="elitis", password="elitis-sampel", autocommit=True,
+          ) as conn:
+              with conn.cursor() as cur:
+                  cur.execute(sql)
+          print("Skema diterapkan.")
+          PY
+
+      - name: Jalankan pipeline penuh (data sampel)
+        run: python -m etl.run_etl --stage full --sample
+
+      - name: Verifikasi hasil load kedua database
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          from pymongo import MongoClient
+
+          with psycopg.connect(
+              host="localhost", port=5432, dbname="elitis",
+              user="elitis", password="elitis-sampel",
+          ) as conn:
+              with conn.cursor() as cur:
+                  counts = {}
+                  for table in ("games", "users", "recommendations"):
+                      cur.execute(f"SELECT COUNT(*) FROM {table};")
+                      counts[table] = int(cur.fetchone()[0])
+
+          mongo = MongoClient("mongodb://localhost:27017")["elitis"]
+          counts["game_metadata"] = mongo["game_metadata"].count_documents({})
+          counts["raw_metadata"] = mongo["raw_metadata"].count_documents({})
+          counts["etl_logs"] = mongo["etl_logs"].count_documents({})
+
+          for key, value in counts.items():
+              print(f"{key} = {value}")
+
+          assert counts["games"] > 0, "Tabel games kosong setelah pipeline sampel"
+          assert counts["game_metadata"] > 0, "Koleksi game_metadata kosong"
+          assert counts["etl_logs"] >= 4, "etl_logs harus mencatat 4 tahap"
+
+          summary = "\n".join(
+              ["## Hasil pipeline sampel (GitHub Actions)", ""]
+              + [f"- **{k}**: {v}" for k, v in counts.items()]
+          )
+          Path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if Path:
+              with open(Path, "a", encoding="utf-8") as fh:
+                  fh.write(summary + "\n")
+          PY

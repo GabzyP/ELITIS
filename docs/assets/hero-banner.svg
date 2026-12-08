@@ -51,14 +51,14 @@
       <rect width="260" height="68" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1" />
       <rect width="260" height="3" rx="1.5" fill="#E5484D" />
       <text x="16" y="34" fill="#E5484D" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">27.957</text>
-      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Game Kohort Indie (D-1)</text>
+      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Game Kohort Indie</text>
     </g>
     <!-- Card 2 -->
     <g transform="translate(278, 0)">
       <rect width="260" height="68" rx="6" fill="#141820" stroke="#2A313D" stroke-width="1" />
       <rect width="260" height="3" rx="1.5" fill="#E8B33C" />
       <text x="16" y="34" fill="#E8B33C" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="800">7.337</text>
-      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Hidden Gem Ditemukan (D-3)</text>
+      <text x="16" y="54" fill="#9AA4B2" font-family="Segoe UI, Arial, sans-serif" font-size="12">Hidden Gem Ditemukan</text>
     </g>
     <!-- Card 3 -->
     <g transform="translate(556, 0)">

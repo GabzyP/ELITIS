@@ -21,7 +21,7 @@
   <img src="docs/assets/icons/pulse-dot.svg" width="13" height="13" align="absmiddle" alt="Live Status" />
   <strong>Mode Produksi &amp; Cloud Aktif:</strong>
   PostgreSQL 16 + MongoDB 7 (0 Orphan Records · 27.957 Kohort Indie) &bull;
-  <a href="https://elitistiktok.streamlit.app/">Pratinjau Cloud Mirror</a>
+  <a href="https://elitistiktok.streamlit.app/">Pratinjau</a>
 </p>
 
 <p>
@@ -43,11 +43,11 @@
   Ringkasan Eksekutif &amp; Skala Data Riil
 </h2>
 
-**ELITIS** (*Engine for Locating Indie Treasures in Steam*) adalah sistem pipeline ETL *near real-time* dan dasbor penemuan game indie berbasis arsitektur **Polyglot Persistence**. Steam menampung puluhan ribu game indie yang sering tenggelam di balik judul arus utama; ELITIS menyaring katalog penuh menjadi kohort terkurasi **Indie** (`D-1`), mengidentifikasi *hidden gem* berbasis metrik objektif (`D-3`), melacak pergerakan harga Steam Store API secara berkala (`D-4`/`D-5`), serta menyediakan mesin rekomendasi *rule-based* transparan (`D-6`).
+**ELITIS** (*Engine for Locating Indie Treasures in Steam*) adalah sistem pipeline ETL *near real-time* dan dasbor penemuan game indie berbasis arsitektur **Polyglot Persistence**. Steam menampung puluhan ribu game indie yang sering tenggelam di balik judul arus utama; ELITIS menyaring katalog penuh menjadi kohort terkurasi **Indie**, mengidentifikasi *hidden gem* berbasis metrik objektif, melacak pergerakan harga Steam Store API secara berkala, serta menyediakan mesin rekomendasi *rule-based* yang transparan.
 
 Sumber data produksi menggabungkan:
 - **Dataset Kaggle [Game Recommendations on Steam](https://www.kaggle.com/datasets/antonkozyriev/game-recommendations-on-steam)** (4 berkas lokal di `data/incoming/`: `games_metadata.json`, `games.csv`, `users.csv`, `recommendations.csv`).
-- **Steam CDN &amp; Steam Store API (`appdetails`)**: Pengayaan media terverifikasi untuk 200 game prioritas (`D-4`), resolusi gambar header *on-demand* pada antarmuka, dan pemantauan harga live.
+- **Steam CDN &amp; Steam Store API (`appdetails`)**: Pengayaan media terverifikasi untuk 200 game prioritas, resolusi gambar header *on-demand* pada antarmuka, dan pemantauan harga live.
 
 <table>
   <thead>
@@ -64,12 +64,12 @@ Sumber data produksi menggabungkan:
       <td>Disimpan mentah di <code>raw_metadata</code> (MongoDB) untuk ketertelusuran penuh; 22.915 non-Indie disaring</td>
     </tr>
     <tr>
-      <td><strong>Kohort Indie Terindeks (<code>D-1</code>)</strong></td>
+      <td><strong>Kohort Indie Terindeks</strong></td>
       <td><code>27.957 game</code></td>
       <td>Jumlah baris tabel <code>games</code> PostgreSQL = tepat kohort tag <code>"Indie"</code> di <code>game_metadata</code> (selisih 0)</td>
     </tr>
     <tr>
-      <td><strong>Hidden Gems Terdeteksi (<code>D-3</code>)</strong></td>
+      <td><strong>Hidden Gems Terdeteksi</strong></td>
       <td><code>7.337 game</code></td>
       <td>Game kohort dengan <code>positive_ratio &gt;= 0,80</code> dan <code>total_reviews &lt; median (46)</code> di <code>game_stats</code></td>
     </tr>
@@ -81,11 +81,11 @@ Sumber data produksi menggabungkan:
     <tr>
       <td><strong>Integritas Referensial &amp; Kualitas</strong></td>
       <td><code>0 Orphan Records</code></td>
-      <td>0 rekomendasi yatim, 0 duplikat <code>review_id</code>, 0 pelanggaran batas D-3 pada audit <code>tests/</code> Penuh</td>
+      <td>0 rekomendasi yatim, 0 duplikat <code>review_id</code>, 0 pelanggaran kriteria hidden gem pada audit <code>tests/</code> penuh</td>
     </tr>
     <tr>
       <td><strong>Game Terlacak &amp; Pengujian</strong></td>
-      <td><code>200 game D-4</code> &middot; <code>11/11 Pytest</code></td>
+      <td><code>200 game prioritas</code> &middot; <code>11/11 Pytest</code></td>
       <td>200 dokumen <code>game_media</code> + resolusi CDN Steam <em>lazy</em> peramban; 11 kasus uji otomatis &amp; Playwright UI lulus</td>
     </tr>
   </tbody>
@@ -107,10 +107,10 @@ Sumber data produksi menggabungkan:
 
 ```mermaid
 flowchart LR
-    SRC["Kaggle Steam Dataset<br/>50.872 Game · 41,15 Jt Ulasan"] --> EXT["Extract & Transform<br/>Filter Kohort Indie D-1<br/>Chunk 100k + Drop Invalid"]
+    SRC["Kaggle Steam Dataset<br/>50.872 Game · 41,15 Jt Ulasan"] --> EXT["Extract & Transform<br/>Filter Kohort Indie<br/>Chunk 100k + Drop Invalid"]
     EXT -->|"Mentah & Tags"| MG[("MongoDB 7 / Atlas<br/>raw_metadata · game_metadata<br/>game_media · etl_logs")]
     EXT -->|"Relasional 3NF"| PG[("PostgreSQL 16 / Supabase<br/>games · users · recommendations<br/>live_updates · game_stats")]
-    API["Steam CDN &amp; Store API"] --> ENR["Enrichment &amp; Live Polling<br/>200 Game D-4 + APScheduler"]
+    API["Steam CDN &amp; Store API"] --> ENR["Enrichment &amp; Live Polling<br/>200 Game Prioritas + APScheduler"]
     ENR --> MG
     ENR --> PG
     MG --> UI["Dasbor Streamlit 4-Tab<br/>Ringkasan · Jelajahi Game<br/>Pipeline · Kualitas Data"]
@@ -146,9 +146,9 @@ Detail lengkap arsitektur poliglot, batas tanggung jawab antar-basis data, dan s
   <tr>
     <td width="50%" valign="top">
       <p align="center">
-        <img src="docs/screenshots/halaman_jelajahi.png" alt="Tab Jelajahi Game dan Skor Rule-Based D-6" width="100%" />
+        <img src="docs/screenshots/halaman_jelajahi.png" alt="Tab Jelajahi Game dan Skor Rule-Based" width="100%" />
       </p>
-      <p align="center"><strong>3. Jelajahi Game &amp; Rekomendasi Rule-Based (D-6)</strong><br /><sub>Filter kata kunci, multi-tag favorit, batas harga USD, dan platform dengan perhitungan skor transparan serta alasan rekomendasi.</sub></p>
+      <p align="center"><strong>3. Jelajahi Game &amp; Rekomendasi Rule-Based</strong><br /><sub>Filter kata kunci, multi-tag favorit, batas harga USD, dan platform dengan perhitungan skor transparan serta alasan rekomendasi.</sub></p>
     </td>
     <td width="50%" valign="top">
       <p align="center">
@@ -206,17 +206,17 @@ Detail lengkap arsitektur poliglot, batas tanggung jawab antar-basis data, dan s
     <tr>
       <td><strong>Ekstraksi, Transformasi &amp; Load</strong><br /><code>etl/extract.py</code>, <code>transform.py</code>, <code>load.py</code></td>
       <td>Python 3.11+, Pandas, Psycopg 3, PyMongo</td>
-      <td>Ingestion per <em>chunk</em> 100.000 baris untuk 41,15 juta rekomendasi, pemfilteran kohort <code>Indie</code> (D-1), serta upsert idempoten lintas database.</td>
+      <td>Ingestion per <em>chunk</em> 100.000 baris untuk 41,15 juta rekomendasi, pemfilteran kohort <code>Indie</code>, serta upsert idempoten lintas database.</td>
     </tr>
     <tr>
       <td><strong>Enrichment, Polling &amp; Replay</strong><br /><code>etl/enrichment.py</code>, <code>live_polling.py</code>, <code>replay.py</code></td>
       <td>Requests, Steam Store API, APScheduler, Watchdog</td>
-      <td>Enrichment 200 game D-4 (CDN &amp; fallback <code>appdetails</code>), pemantauan harga berkala, pemantau berkas <code>data/incoming/</code>, dan demo aliran batch <code>replay_buffer</code>.</td>
+      <td>Enrichment 200 game prioritas (CDN &amp; fallback <code>appdetails</code>), pemantauan harga berkala, pemantau berkas <code>data/incoming/</code>, dan demo aliran batch <code>replay_buffer</code>.</td>
     </tr>
     <tr>
       <td><strong>Gudang Data Relasional (SQL)</strong><br /><code>sql/schema.sql</code></td>
       <td>PostgreSQL 16 / Supabase</td>
-      <td>Tabel <code>games</code>, <code>users</code>, <code>recommendations</code>, <code>live_updates</code>, <code>replay_buffer</code> berintegritas FK/PK serta <code>MATERIALIZED VIEW game_stats</code> (D-2/D-3).</td>
+      <td>Tabel <code>games</code>, <code>users</code>, <code>recommendations</code>, <code>live_updates</code>, <code>replay_buffer</code> berintegritas FK/PK serta <code>MATERIALIZED VIEW game_stats</code> (median &amp; hidden gem).</td>
     </tr>
     <tr>
       <td><strong>Penyimpanan Dokumen (NoSQL)</strong><br /><code>mongo/indexes.js</code></td>
@@ -237,16 +237,16 @@ Detail lengkap arsitektur poliglot, batas tanggung jawab antar-basis data, dan s
 </table>
 
 <details open>
-<summary><strong>Definisi Operasional (D-1 s.d. D-6) &amp; Rumus Skor Rekomendasi (REC-03)</strong></summary>
+<summary><strong>Definisi Operasional &amp; Rumus Skor Rekomendasi Rule-Based</strong></summary>
 
-| Kode | Nama | Definisi Terverifikasi |
-|------|------|------------------------|
-| **D-1** | Kohort Indie | Himpunan `app_id` pada `game_metadata` yang elemen `tags`-nya mengandung `"Indie"` secara persis (**27.957** game). |
-| **D-2** | Median Kohort | Median `total_reviews` atas seluruh baris `games` pada kohort Indie (**46** ulasan). |
-| **D-3** | Hidden Gem | Game kohort dengan `positive_ratio >= 0,80` **dan** `total_reviews < median_kohort` (**7.337** game). |
-| **D-4** | Game Dilacak | Maksimal 200 game, diprioritaskan dari *hidden gems* (`positive_ratio DESC, total_reviews DESC`), dilengkapi dari `total_recommendations DESC`. |
-| **D-5** | Near Real-Time | Ingestion bertahap per chunk, live polling harga, dan auto-refresh 5 detik khusus panel `Log ETL & Live Updates` pada mode lokal. |
-| **D-6** | Skor Rekomendasi | Pemeringkatan *rule-based* transparan pada tab **Jelajahi Game** sesuai rumus `REC-03`. |
+| Konsep | Definisi Terverifikasi |
+|--------|------------------------|
+| **Kohort Indie** | Himpunan `app_id` pada `game_metadata` yang elemen `tags`-nya mengandung `"Indie"` secara persis (**27.957** game). |
+| **Median Ulasan Kohort** | Median `total_reviews` atas seluruh baris `games` pada kohort Indie (**46** ulasan). |
+| **Kriteria Hidden Gem** | Game kohort dengan `positive_ratio >= 0,80` **dan** `total_reviews < median_kohort` (**7.337** game). |
+| **Batas Game Terlacak** | Maksimal 200 game prioritas untuk enrichment &amp; polling, diurutkan dari *hidden gems* (`positive_ratio DESC, total_reviews DESC`), dilengkapi dari `total_recommendations DESC`. |
+| **Pembaruan Near Real-Time** | Ingestion bertahap per chunk, live polling harga, dan auto-refresh 5 detik khusus panel `Log ETL & Live Updates` pada mode lokal. |
+| **Skor Rekomendasi Rule-Based** | Pemeringkatan transparan pada tab **Jelajahi Game** berdasarkan kecocokan tag, rasio positif, dan bonus hidden gem. |
 
 ```text
 skor = 100 × (0,50 × fraksi_tag_cocok + 0,30 × positive_ratio + 0,20 × bonus_hidden_gem)
@@ -284,7 +284,7 @@ docker compose ps
 # 3. Jalankan pipeline ETL penuh (metadata -> games -> users -> recommendations)
 python -m etl.run_etl --stage full
 
-# 4. (Opsional) Jalankan enrichment 200 game D-4 dan live polling harga Steam
+# 4. (Opsional) Jalankan enrichment 200 game prioritas dan live polling harga Steam
 python -m etl.run_etl --stage enrichment
 python -m etl.run_etl --stage polling
 
@@ -339,6 +339,7 @@ ELITIS/
 ├── .env.example                  # Template variabel lingkungan
 ├── requirements.txt              # Dependensi Python
 ├── README.md
+├── laporan.md                    # Laporan pemenuhan komponen & persyaratan proyek
 │
 ├── data/
 │   ├── incoming/                 # Dataset Kaggle mentah (di-gitignore)
@@ -347,9 +348,9 @@ ELITIS/
 ├── etl/
 │   ├── config.py                 # Pengaturan & koneksi PostgreSQL/MongoDB
 │   ├── extract.py                # Pembacaan CSV & JSON Lines (penuh & chunked)
-│   ├── transform.py              # Pembersihan tipe & filter kohort Indie D-1
+│   ├── transform.py              # Pembersihan tipe & filter kohort Indie
 │   ├── load.py                   # Upsert idempoten ke PostgreSQL & MongoDB
-│   ├── enrichment.py             # Enrichment media Steam CDN / appdetails (D-4)
+│   ├── enrichment.py             # Enrichment media Steam CDN / appdetails (200 game prioritas)
 │   ├── live_polling.py           # Pemantau harga live Steam Store API
 │   ├── replay.py                 # Simulasi streaming batch lewat replay_buffer
 │   ├── scheduler.py              # Penjadwal polling berkala (APScheduler)
@@ -358,7 +359,7 @@ ELITIS/
 │
 ├── dashboard/
 │   ├── app.py                    # Entry point halaman tunggal 4 tab
-│   ├── shared.py                 # Cache, query analitik, skor D-6, & komponen UI
+│   ├── shared.py                 # Cache, query analitik, skor rekomendasi, & komponen UI
 │   ├── favicon.ico               # Ikon tab browser
 │   └── assets/
 │       └── hero-character.png    # Kolase header game Indie Steam
@@ -369,7 +370,7 @@ ELITIS/
 ├── tests/                        # 6 berkas pytest (11 kasus uji otomatis)
 └── docs/
     ├── arsitektur.md             # Arsitektur poliglot & alur data
-    ├── keputusan-desain.md       # Keputusan teknis & D-1..D-6
+    ├── keputusan-desain.md       # Keputusan desain teknis & aturan bisnis
     ├── catatan-teknis.md         # Kendala teknis & mitigasi
     ├── pengujian.md              # Laporan verifikasi AC-00..AC-14
     ├── jurnal-pengerjaan.md      # Catatan progres per fase
@@ -405,7 +406,7 @@ Seluruh **11 kasus uji** dalam 6 berkas `pytest` berjalan dan lulus (`11 passed 
     <tr>
       <td><code>tests/test_data_consistency.py</code></td>
       <td>2</td>
-      <td>Jumlah <code>games</code> PostgreSQL = kohort Indie MongoDB (<code>27.957</code>); jumlah <em>hidden gem</em> <code>game_stats</code> cocok hitung ulang D-3 (<code>7.337</code>) &amp; seluruh rasio valid <code>0..1</code>.</td>
+      <td>Jumlah <code>games</code> PostgreSQL = kohort Indie MongoDB (<code>27.957</code>); jumlah <em>hidden gem</em> <code>game_stats</code> cocok hitung ulang kriteria (<code>7.337</code>) &amp; seluruh rasio valid <code>0..1</code>.</td>
     </tr>
     <tr>
       <td><code>tests/test_referential_integrity.py</code></td>
@@ -415,7 +416,7 @@ Seluruh **11 kasus uji** dalam 6 berkas `pytest` berjalan dan lulus (`11 passed 
     <tr>
       <td><code>tests/test_hidden_gem_logic.py</code></td>
       <td>2</td>
-      <td>5 sampel AC-07 memenuhi kriteria D-3 di <code>game_stats</code>; 0 <em>false positive</em> &amp; 0 <em>false negative</em> pada batas median ulasan (46) &amp; rasio 0,80.</td>
+      <td>5 sampel uji memenuhi kriteria hidden gem di <code>game_stats</code>; 0 <em>false positive</em> &amp; 0 <em>false negative</em> pada batas median ulasan (46) &amp; rasio 0,80.</td>
     </tr>
     <tr>
       <td><code>tests/test_idempotency.py</code></td>
@@ -425,7 +426,7 @@ Seluruh **11 kasus uji** dalam 6 berkas `pytest` berjalan dan lulus (`11 passed 
     <tr>
       <td><code>tests/test_recommendation_scoring.py</code></td>
       <td>2</td>
-      <td>Skor <em>Monaco</em> (<code>77,6</code> dengan tag cocok / <code>27,6</code> tanpa tag) &amp; penjelasan REC-05 tanpa klaim palsu; filter mustahil REC-06 mengembalikan daftar kosong.</td>
+      <td>Skor <em>Monaco</em> (<code>77,6</code> dengan tag cocok / <code>27,6</code> tanpa tag) &amp; penjelasan rekomendasi tanpa klaim palsu; filter mustahil mengembalikan daftar kosong.</td>
     </tr>
     <tr>
       <td><code>tests/test_enrichment_fallback.py</code></td>
@@ -478,8 +479,9 @@ Seluruh **11 kasus uji** dalam 6 berkas `pytest` berjalan dan lulus (`11 passed 
   Referensi Dokumen Proyek
 </h3>
 
+- [Laporan Pemenuhan Komponen Proyek](laporan.md)
 - [Arsitektur Basis Data Poliglot &amp; Aliran Data](docs/arsitektur.md)
-- [Keputusan Desain Teknis (D-1 s.d. D-6)](docs/keputusan-desain.md)
+- [Keputusan Desain Teknis](docs/keputusan-desain.md)
 - [Laporan Verifikasi Pengujian (AC-00 s.d. AC-14)](docs/pengujian.md)
 - [Catatan Kendala Teknis &amp; Solusi](docs/catatan-teknis.md)
 - [Jurnal Pengerjaan Proyek](docs/jurnal-pengerjaan.md)
