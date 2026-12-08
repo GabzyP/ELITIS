@@ -296,9 +296,37 @@ def record_live_poll_update(
 
 
 def refresh_game_stats(conn: psycopg.Connection, concurrently: bool = True) -> None:
-    """Refresh materialized view `game_stats` di luar blok transaksi multi-pernyataan."""
-    # Pastikan tidak ada transaksi terbuka sebelum REFRESH MATERIALIZED VIEW CONCURRENTLY
+    """Refresh materialized view `game_stats` (atau sinkronkan tabel `game_stats` di cermin cloud)."""
+    # Pastikan tidak ada transaksi terbuka sebelum pemeriksaan relkind / REFRESH CONCURRENTLY
     conn.commit()
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT c.relkind
+            FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = current_schema() AND c.relname = 'game_stats';
+            """
+        )
+        row = cur.fetchone()
+    relkind = str(row[0]) if row else "m"
+
+    if relkind != "m":
+        # Mode cermin cloud (Supabase): `game_stats` berupa TABLE salinan produksi penuh.
+        # Sinkronkan perubahan `price_usd` terbaru dari `games` tanpa menimpa agregat penuh.
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE game_stats gs
+                    SET price_usd = g.price_usd
+                    FROM games g
+                    WHERE gs.app_id = g.app_id
+                      AND gs.price_usd IS DISTINCT FROM g.price_usd;
+                    """
+                )
+        return
+
     prev_autocommit = conn.autocommit
     conn.autocommit = True
     try:

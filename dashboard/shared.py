@@ -177,22 +177,64 @@ def inject_steam_red_theme_css() -> None:
     _html(
         f"""
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap');
-
         :root {{
-            --elitis-sans: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-            --elitis-mono: "JetBrains Mono", Consolas, monospace;
+            --elitis-sans: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, sans-serif;
+            --elitis-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+            --elitis-bg: #0E1116;
+            --elitis-pn: #141820;
+            --elitis-ln: #2A313D;
+            --elitis-ln2: #3A4352;
+            --elitis-tx: #E8EAED;
+            --elitis-tx-strong: #F1F3F5;
+            --elitis-sub: #CBD5E1;
+            --elitis-mu: #9AA4B2;
+            --elitis-rd: #E5484D;
+            --elitis-gd: #E8B33C;
+            --elitis-gr: #2FBF9B;
         }}
         header[data-testid="stHeader"],
         [data-testid="stToolbar"],
         footer {{
             display: none !important;
         }}
+        html,
+        body,
+        .stApp,
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"],
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p,
+        [data-testid="stWidgetLabel"],
+        [data-testid="stWidgetLabel"] p,
+        [data-testid="stAlertContainer"],
+        [data-testid="stAlertContainer"] p,
+        .stApp p,
+        .stApp li,
+        .stApp label,
+        .stApp button,
+        .stApp input,
+        .stApp textarea,
+        .stApp select,
+        .stTabs button,
+        .stButton button,
+        .stLinkButton a,
+        .st-key-active_tab button,
+        div[data-testid="stButtonGroup"] button,
+        .stMultiSelect,
+        .stMultiSelect div,
+        .stTextInput,
+        .stNumberInput {{
+            font-family: var(--elitis-sans) !important;
+        }}
         .stApp {{
             isolation: isolate;
-            background-color: #0E1116 !important;
-            color: #E8EAED;
-            font-family: var(--elitis-sans);
+            background-color: var(--elitis-bg) !important;
+            color: var(--elitis-tx);
+            font-size: 16px;
+            line-height: 1.55;
         }}
         {bg_layer_css}
         [data-testid="stAppViewContainer"],
@@ -204,6 +246,18 @@ def inject_steam_red_theme_css() -> None:
             max-width: 1200px !important;
             margin: 0 auto !important;
         }}
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li {{
+            font-size: 0.975rem;
+            line-height: 1.55;
+        }}
+        [data-testid="stCaptionContainer"],
+        [data-testid="stCaptionContainer"] p,
+        [data-testid="stWidgetLabel"] p {{
+            font-size: 0.85rem !important;
+            color: var(--elitis-mu) !important;
+            line-height: 1.5 !important;
+        }}
         [data-testid="stHeading"],
         [data-testid="stHeadingWithActionElements"],
         [data-testid="stHeading"] h1,
@@ -212,6 +266,7 @@ def inject_steam_red_theme_css() -> None:
         [data-testid="stHeading"] h4,
         [data-testid="stHeading"] span,
         [data-testid="stHeading"] a,
+        .stMarkdown h1,
         .stMarkdown h2,
         .stMarkdown h3,
         .stMarkdown h4 {{
@@ -219,70 +274,106 @@ def inject_steam_red_theme_css() -> None:
             background-color: transparent !important;
             box-shadow: none !important;
         }}
+        [data-testid="stHeading"] h1,
         [data-testid="stHeading"] h2,
         [data-testid="stHeading"] h3,
+        [data-testid="stHeading"] h4,
+        .stMarkdown h1,
+        .stMarkdown h2,
+        .stMarkdown h3,
         .stMarkdown h4 {{
-            color: #F1F3F5 !important;
+            font-family: var(--elitis-sans) !important;
             font-weight: 800 !important;
-            border-left: 3px solid #E5484D !important;
+            letter-spacing: -0.02em !important;
+            line-height: 1.06 !important;
+            color: var(--elitis-tx-strong) !important;
+        }}
+        [data-testid="stHeading"] h2,
+        [data-testid="stHeading"] h3,
+        .stMarkdown h2,
+        .stMarkdown h3 {{
+            font-size: clamp(1.75rem, 3.1vw, 2.35rem) !important;
+            font-weight: 800 !important;
+            line-height: 1.08 !important;
+            border-left: 3px solid var(--elitis-rd) !important;
             padding-left: 0.65rem !important;
             border-radius: 0 !important;
         }}
+        [data-testid="stHeading"] h4,
+        .stMarkdown h4,
         div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stHeading"] h3,
         div[data-testid="stVerticalBlockBorderWrapper"] .stMarkdown h3 {{
+            font-family: var(--elitis-sans) !important;
+            font-size: 1.32rem !important;
+            font-weight: 800 !important;
+            line-height: 1.12 !important;
+            letter-spacing: -0.02em !important;
+            color: var(--elitis-tx-strong) !important;
             border-left: 0 !important;
             padding-left: 0 !important;
+        }}
+        [data-testid="stHeading"] h4 code,
+        .stMarkdown h4 code {{
+            font-family: var(--elitis-mono) !important;
+            font-size: 0.80em !important;
+            font-weight: 500 !important;
+            letter-spacing: 0 !important;
         }}
         .elitis-hero-head {{
             padding: 0.15rem 0 0.25rem 0;
         }}
+        .stMarkdown h1.elitis-hero-h1,
         .elitis-hero-h1 {{
-            font-family: var(--elitis-sans);
-            font-size: clamp(2.7rem, 5.4vw, 4.4rem);
-            font-weight: 800;
-            line-height: 1.02;
-            letter-spacing: -0.03em;
-            margin: 0 0 0.4rem 0;
-            color: #F1F3F5;
+            font-family: var(--elitis-sans) !important;
+            font-size: clamp(2.8rem, 6.0vw, 5.1rem) !important;
+            font-weight: 800 !important;
+            line-height: 1.04 !important;
+            letter-spacing: -0.02em !important;
+            margin: 0 0 0.45rem 0 !important;
+            padding: 0 !important;
+            color: var(--elitis-tx-strong) !important;
             background: transparent !important;
             border-left: 0 !important;
-            padding-left: 0 !important;
         }}
         .elitis-hero-h1 em {{
             font-style: normal;
-            color: #E5484D;
+            color: var(--elitis-rd);
         }}
         .elitis-hero-subtitle {{
-            font-size: 1.02rem;
+            font-family: var(--elitis-sans) !important;
+            font-size: 1.06rem;
             font-weight: 700;
-            color: #E8B33C;
-            margin-bottom: 0.5rem;
+            letter-spacing: -0.01em;
+            color: var(--elitis-gd);
+            margin-bottom: 0.45rem;
         }}
         .elitis-hero-tagline {{
-            font-size: 1.0rem;
-            color: #CBD5E1;
-            max-width: 560px;
-            margin: 0 0 0.85rem 0;
-            line-height: 1.55;
+            font-family: var(--elitis-sans) !important;
+            font-size: 1.05rem !important;
+            color: var(--elitis-sub);
+            max-width: 540px;
+            margin: 0 0 0.9rem 0;
+            line-height: 1.55 !important;
         }}
         .elitis-live-strip {{
             display: flex;
             flex-wrap: nowrap;
             align-items: center;
-            gap: 0.4rem;
-            font-family: var(--elitis-mono);
-            font-size: 0.70rem;
-            color: #CBD5E1;
+            gap: 0.45rem;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.82rem;
+            font-variant-numeric: tabular-nums;
+            color: var(--elitis-sub);
             margin: 0.85rem 0 0 0;
         }}
         .elitis-live-item {{
             display: inline-flex;
             align-items: center;
-            gap: 0.38rem;
+            gap: 0.4rem;
             background: rgba(20, 24, 32, 0.88);
-            border: 1px solid #2A313D;
+            border: 1px solid var(--elitis-ln);
             border-radius: 99px;
-            padding: 0.22rem 0.56rem;
+            padding: 0.24rem 0.62rem;
             white-space: nowrap;
             flex-shrink: 0;
         }}
@@ -291,57 +382,58 @@ def inject_steam_red_theme_css() -> None:
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #2FBF9B;
+            background: var(--elitis-gr);
             box-shadow: 0 0 0 3px rgba(47, 191, 155, 0.22);
         }}
         .elitis-dot.err {{
-            background: #E5484D;
+            background: var(--elitis-rd);
             box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.22);
         }}
         .elitis-term {{
             background: #11151C;
-            border: 1px solid #2A313D;
-            border-radius: 5px;
+            border: 1px solid var(--elitis-ln);
+            border-radius: 6px;
+            box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.85);
             overflow: hidden;
         }}
         .elitis-term-bar {{
             display: flex;
             align-items: center;
             gap: 6px;
-            padding: 9px 14px;
+            padding: 10px 14px;
             background: #171B22;
-            border-bottom: 1px solid #2A313D;
+            border-bottom: 1px solid var(--elitis-ln);
         }}
         .elitis-term-bar i {{
             display: inline-block;
-            width: 9px;
-            height: 9px;
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
             background: #3B4454;
         }}
         .elitis-term-bar span {{
             margin-left: 8px;
-            font-family: var(--elitis-mono);
+            font-family: var(--elitis-mono) !important;
             font-size: 0.72rem;
-            color: #9AA4B2;
+            color: var(--elitis-mu);
         }}
         .elitis-term-body {{
-            padding: 13px 16px;
-            font-family: var(--elitis-mono);
+            padding: 14px 18px;
+            font-family: var(--elitis-mono) !important;
             font-size: 0.78rem;
-            line-height: 1.72;
+            line-height: 1.8;
             color: #CFD6E0;
             white-space: pre-wrap;
             overflow-x: auto;
         }}
-        .elitis-term-body .ok {{ color: #2FBF9B; }}
-        .elitis-term-body .bd {{ color: #E5484D; }}
-        .elitis-term-body .gd {{ color: #E8B33C; }}
+        .elitis-term-body .ok {{ color: var(--elitis-gr); }}
+        .elitis-term-body .bd {{ color: var(--elitis-rd); }}
+        .elitis-term-body .gd {{ color: var(--elitis-gd); }}
         .elitis-strip {{
             width: 100%;
-            border-top: 1px solid #2A313D;
-            border-bottom: 1px solid #2A313D;
-            background: #141820;
+            border-top: 1px solid var(--elitis-ln);
+            border-bottom: 1px solid var(--elitis-ln);
+            background: var(--elitis-pn);
             margin-top: 1.25rem;
             margin-bottom: 1.45rem;
         }}
@@ -351,72 +443,79 @@ def inject_steam_red_theme_css() -> None:
             grid-template-columns: repeat(4, 1fr);
         }}
         .elitis-strip-cell {{
-            padding: 1.25rem 1.35rem;
-            border-right: 1px solid #2A313D;
+            padding: 1.35rem 1.45rem;
+            border-right: 1px solid var(--elitis-ln);
         }}
         .elitis-strip-cell:last-child {{
             border-right: 0;
         }}
         .elitis-strip-val {{
             display: block;
-            font-family: var(--elitis-sans);
-            font-size: clamp(2.1rem, 3.6vw, 2.95rem);
-            font-weight: 800;
-            line-height: 1;
+            font-family: var(--elitis-sans) !important;
+            font-size: clamp(2.25rem, 3.6vw, 3rem) !important;
+            font-weight: 800 !important;
+            line-height: 1 !important;
+            letter-spacing: -0.02em;
             font-variant-numeric: tabular-nums;
-            margin-bottom: 0.45rem;
+            margin-bottom: 0.5rem;
         }}
-        .elitis-strip-cell.kpi-red .elitis-strip-val {{ color: #E5484D; }}
-        .elitis-strip-cell.kpi-gold .elitis-strip-val {{ color: #E8B33C; }}
-        .elitis-strip-cell.kpi-teal .elitis-strip-val {{ color: #2FBF9B; }}
-        .elitis-strip-cell.kpi-light .elitis-strip-val {{ color: #E8EAED; }}
+        .elitis-strip-cell.kpi-red .elitis-strip-val {{ color: var(--elitis-rd); }}
+        .elitis-strip-cell.kpi-gold .elitis-strip-val {{ color: var(--elitis-gd); }}
+        .elitis-strip-cell.kpi-teal .elitis-strip-val {{ color: var(--elitis-gr); }}
+        .elitis-strip-cell.kpi-light .elitis-strip-val {{ color: var(--elitis-tx); }}
         .elitis-strip-lbl {{
             display: block;
-            font-size: 0.88rem;
-            font-weight: 600;
-            color: #CBD5E1;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.90rem;
+            font-weight: 500;
+            color: var(--elitis-sub);
         }}
         .elitis-strip-sub {{
             display: block;
-            font-size: 0.76rem;
-            color: #8E98A8;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.80rem;
+            color: var(--elitis-mu);
             margin-top: 0.2rem;
         }}
         .elitis-cat-card {{
-            background: #141820;
-            border: 1px solid #2A313D;
-            border-top: 6px solid var(--cat-accent, #E5484D);
+            background: var(--elitis-pn);
+            border: 1px solid var(--elitis-ln);
+            border-top: 6px solid var(--cat-accent, var(--elitis-rd));
             border-radius: 3px;
-            padding: 1.05rem 1.1rem 0.9rem 1.1rem;
+            padding: 1.15rem 1.2rem 1rem 1.2rem;
             margin-bottom: 0.4rem;
         }}
         .elitis-cat-count {{
             display: block;
-            font-family: var(--elitis-sans);
-            font-size: 2.35rem;
-            font-weight: 800;
-            line-height: 1.05;
-            color: var(--cat-accent, #E5484D);
+            font-family: var(--elitis-sans) !important;
+            font-size: 2.7rem !important;
+            font-weight: 800 !important;
+            line-height: 1 !important;
+            letter-spacing: -0.02em;
+            color: var(--cat-accent, var(--elitis-rd));
             font-variant-numeric: tabular-nums;
-            margin-bottom: 0.35rem;
+            margin-bottom: 0.4rem;
         }}
         .elitis-cat-name {{
             display: block;
-            font-size: 1.05rem;
+            font-family: var(--elitis-sans) !important;
+            font-size: 1.12rem;
             font-weight: 700;
-            color: #F1F3F5;
+            letter-spacing: -0.01em;
+            color: var(--elitis-tx-strong);
             margin-bottom: 0.15rem;
         }}
         .elitis-cat-sub {{
             display: block;
-            font-size: 0.78rem;
-            color: #9AA4B2;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.82rem;
+            color: var(--elitis-mu);
         }}
         .elitis-panel-box {{
-            background: #141820;
-            border: 1px solid #2A313D;
+            background: var(--elitis-pn);
+            border: 1px solid var(--elitis-ln);
             border-radius: 3px;
-            padding: 1.1rem 1.25rem;
+            padding: 1.15rem 1.3rem;
             margin-bottom: 0.9rem;
         }}
         .elitis-fr {{
@@ -428,32 +527,35 @@ def inject_steam_red_theme_css() -> None:
         }}
         .elitis-fr-label b {{
             display: block;
-            font-size: 0.93rem;
-            color: #F1F3F5;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--elitis-tx-strong);
         }}
         .elitis-fr-label em {{
             display: block;
             font-style: normal;
-            font-size: 0.79rem;
-            color: #9AA4B2;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.80rem;
+            color: var(--elitis-mu);
             margin-top: 0.15rem;
         }}
         .elitis-fr-track {{
             width: 100%;
             background: #0B0E13;
-            border: 1px solid #2A313D;
+            border: 1px solid var(--elitis-ln);
             border-radius: 2px;
             overflow: hidden;
         }}
         .elitis-fr-bar {{
             height: 34px;
-            background: linear-gradient(90deg, #E5484D 0%, #E8B33C 100%);
+            background: linear-gradient(90deg, var(--elitis-rd) 0%, var(--elitis-gd) 100%);
             display: flex;
             align-items: center;
             justify-content: flex-end;
             padding: 0 10px;
-            font-family: var(--elitis-mono);
-            font-size: 0.80rem;
+            font-family: var(--elitis-mono) !important;
+            font-size: 0.82rem;
             font-weight: 500;
             color: #FFFFFF;
             min-width: 72px;
@@ -465,15 +567,16 @@ def inject_steam_red_theme_css() -> None:
             gap: 0.75rem;
             align-items: center;
             margin: 0.75rem 0;
-            font-size: 0.90rem;
+            font-size: 0.92rem;
         }}
         .elitis-q-label {{
-            color: #E8EAED;
+            font-family: var(--elitis-sans) !important;
+            color: var(--elitis-tx);
             font-weight: 500;
         }}
         .elitis-q-track {{
             height: 9px;
-            background: #2A313D;
+            background: var(--elitis-ln);
             border-radius: 5px;
             overflow: hidden;
         }}
@@ -482,28 +585,229 @@ def inject_steam_red_theme_css() -> None:
             border-radius: 5px;
         }}
         .elitis-q-pct {{
-            font-family: var(--elitis-mono);
+            font-family: var(--elitis-mono) !important;
             font-size: 0.80rem;
             text-align: right;
             font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }}
+        .elitis-arch {{
+            display: flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            gap: 10px;
+            margin: 0.35rem 0 1.2rem 0;
+        }}
+        .elitis-nd {{
+            flex: 1 1 170px;
+            min-width: 160px;
+            background: var(--elitis-pn);
+            border: 1px solid var(--elitis-ln);
+            border-top: 4px solid var(--nd-accent, var(--elitis-ln2));
+            border-radius: 3px;
+            padding: 15px 16px;
+        }}
+        .elitis-nd-step {{
+            display: block;
+            font-family: var(--elitis-mono) !important;
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--nd-accent, var(--elitis-mu));
+            margin-bottom: 4px;
+        }}
+        .elitis-nd b {{
+            display: block;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--elitis-tx-strong);
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }}
+        .elitis-nd small {{
+            display: block;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.80rem;
+            line-height: 1.4;
+            color: var(--elitis-mu);
+        }}
+        .elitis-ar {{
+            align-self: center;
+            color: var(--elitis-mu);
+            font-size: 1.25rem;
+            font-weight: 700;
+            flex: 0 0 auto;
+        }}
+        .elitis-dur-row {{
+            display: grid;
+            grid-template-columns: 235px 1fr 125px;
+            gap: 0.85rem;
+            align-items: center;
+            margin: 0.72rem 0;
+            font-size: 0.90rem;
+        }}
+        .elitis-dur-label b {{
+            display: block;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--elitis-tx-strong);
+            line-height: 1.2;
+        }}
+        .elitis-dur-label em {{
+            display: block;
+            font-style: normal;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.78rem;
+            color: var(--elitis-mu);
+            margin-top: 2px;
+        }}
+        .elitis-dur-val {{
+            font-family: var(--elitis-mono) !important;
+            font-size: 0.80rem;
+            text-align: right;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }}
         .elitis-limit-box {{
-            background: #141820;
-            border: 1px solid #2A313D;
-            border-left: 5px solid #E8B33C;
+            background: var(--elitis-pn);
+            border: 1px solid var(--elitis-ln);
+            border-left: 6px solid var(--elitis-gd);
             border-radius: 3px;
-            padding: 1rem 1.2rem;
-            font-size: 0.92rem;
-            color: #CFD6E0;
-            line-height: 1.6;
+            padding: 1rem 1.25rem;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.94rem;
+            color: var(--elitis-sub);
+            line-height: 1.55;
+        }}
+        .elitis-limit-box code {{
+            font-family: var(--elitis-mono) !important;
+        }}
+        /* Tabel bergaya editorial ala wisata-sumut-pipeline (.tw + table) */
+        .elitis-tw {{
+            width: 100%;
+            overflow-x: auto;
+            background: var(--elitis-pn);
+            border: 1px solid var(--elitis-ln);
+            border-radius: 3px;
+            margin: 0.35rem 0 1.15rem 0;
+        }}
+        .stMarkdown table.elitis-table,
+        table.elitis-table {{
+            width: 100%;
+            border-collapse: collapse;
+            border: 0 !important;
+            margin: 0 !important;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: var(--elitis-tx);
+            background: transparent !important;
+        }}
+        .stMarkdown table.elitis-table thead,
+        table.elitis-table thead {{
+            background: transparent !important;
+        }}
+        .stMarkdown table.elitis-table thead th,
+        table.elitis-table thead th {{
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--elitis-mu) !important;
+            text-align: left;
+            padding: 9px 12px;
+            border: 0 !important;
+            border-bottom: 1px solid var(--elitis-ln) !important;
+            background: var(--elitis-pn) !important;
+            white-space: nowrap;
+        }}
+        .stMarkdown table.elitis-table tbody tr,
+        .stMarkdown table.elitis-table tbody tr:nth-child(even),
+        .stMarkdown table.elitis-table tbody tr:nth-child(odd),
+        table.elitis-table tbody tr {{
+            background: transparent !important;
+            border: 0 !important;
+        }}
+        .stMarkdown table.elitis-table tbody tr:hover td,
+        table.elitis-table tbody tr:hover td {{
+            background: rgba(255, 255, 255, 0.025) !important;
+        }}
+        .stMarkdown table.elitis-table tbody td,
+        table.elitis-table tbody td {{
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            padding: 10px 12px;
+            border: 0 !important;
+            border-bottom: 1px solid var(--elitis-ln) !important;
+            color: var(--elitis-tx);
+            background: transparent !important;
+            vertical-align: top;
+        }}
+        .stMarkdown table.elitis-table tbody tr:last-child td,
+        table.elitis-table tbody tr:last-child td {{
+            border-bottom: 0 !important;
+        }}
+        .stMarkdown table.elitis-table th.is-num,
+        .stMarkdown table.elitis-table td.is-num,
+        table.elitis-table th.is-num,
+        table.elitis-table td.is-num {{
+            text-align: right !important;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }}
+        .stMarkdown table.elitis-table td.is-mono,
+        table.elitis-table td.is-mono {{
+            font-family: var(--elitis-mono) !important;
+            font-size: 0.82rem;
+            font-variant-numeric: tabular-nums;
+        }}
+        .stMarkdown table.elitis-table td.is-nowrap,
+        table.elitis-table td.is-nowrap {{
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }}
+        .stMarkdown table.elitis-table td.is-notes,
+        table.elitis-table td.is-notes {{
+            color: var(--elitis-sub);
+            font-size: 0.82rem;
+            min-width: 240px;
+            word-break: break-word;
+        }}
+        .stMarkdown table.elitis-table td.is-muted,
+        table.elitis-table td.is-muted {{
+            color: var(--elitis-mu);
+        }}
+        .stMarkdown table.elitis-table[data-elitis-table="live-updates"] thead th,
+        table.elitis-table[data-elitis-table="live-updates"] thead th {{
+            font-size: 0.80rem;
+            padding: 9px 10px;
+        }}
+        .stMarkdown table.elitis-table[data-elitis-table="live-updates"] tbody td,
+        table.elitis-table[data-elitis-table="live-updates"] tbody td {{
+            font-size: 0.85rem;
+            padding: 10px 10px;
+        }}
+        .elitis-status-ok {{
+            color: var(--elitis-gr) !important;
+            font-weight: 500;
+        }}
+        .elitis-status-warn {{
+            color: var(--elitis-gd) !important;
+            font-weight: 500;
+        }}
+        .elitis-status-err {{
+            color: var(--elitis-rd) !important;
+            font-weight: 500;
         }}
         .elitis-footer {{
-            border-top: 1px solid #2A313D;
+            border-top: 1px solid var(--elitis-ln);
             margin-top: 2.5rem;
-            padding: 1.25rem 0 0.5rem 0;
-            font-family: var(--elitis-mono);
-            font-size: 0.78rem;
-            color: #8E98A8;
+            padding: 1.35rem 0 0.5rem 0;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.84rem;
+            color: var(--elitis-mu);
             display: flex;
             justify-content: space-between;
             flex-wrap: wrap;
@@ -521,41 +825,44 @@ def inject_steam_red_theme_css() -> None:
         .st-key-active_tab button,
         div[data-testid="stButtonGroup"] button {{
             background: transparent !important;
-            border: 1px solid #2A313D !important;
+            border: 1px solid var(--elitis-ln) !important;
             border-radius: 99px !important;
-            color: #9AA4B2 !important;
+            color: var(--elitis-mu) !important;
+            font-family: var(--elitis-sans) !important;
+            font-size: 0.95rem !important;
             font-weight: 700 !important;
-            padding: 0.45rem 1.15rem !important;
+            padding: 0.5rem 1.2rem !important;
         }}
         .st-key-active_tab button:hover,
         div[data-testid="stButtonGroup"] button:hover {{
-            color: #E8EAED !important;
-            border-color: #4A5568 !important;
+            color: var(--elitis-tx) !important;
+            border-color: var(--elitis-ln2) !important;
         }}
         .st-key-active_tab button[aria-checked="true"],
         .st-key-active_tab button[aria-pressed="true"],
         .st-key-active_tab button[data-testid="stBaseButton-segmented_controlActive"],
         div[data-testid="stButtonGroup"] button[aria-checked="true"],
         div[data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] {{
-            background: #E8EAED !important;
-            border-color: #E8EAED !important;
-            color: #0E1116 !important;
+            background: var(--elitis-tx) !important;
+            border-color: var(--elitis-tx) !important;
+            color: var(--elitis-bg) !important;
         }}
         div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background: #141820;
-            border-color: #2A313D !important;
+            background: var(--elitis-pn);
+            border-color: var(--elitis-ln) !important;
             border-radius: 3px !important;
         }}
         .stTextInput input,
         .stNumberInput input,
         .stMultiSelect div[data-baseweb="select"] > div {{
             background: rgba(23, 27, 34, 0.94) !important;
-            border-color: #3A4352 !important;
+            border-color: var(--elitis-ln2) !important;
             border-radius: 3px !important;
+            font-family: var(--elitis-sans) !important;
         }}
         .stButton button[kind="primary"] {{
-            background-color: #E5484D !important;
-            border-color: #E5484D !important;
+            background-color: var(--elitis-rd) !important;
+            border-color: var(--elitis-rd) !important;
             color: #FFFFFF !important;
             border-radius: 3px !important;
             font-weight: 700 !important;
@@ -563,6 +870,7 @@ def inject_steam_red_theme_css() -> None:
         .stButton button[kind="secondary"],
         .stLinkButton a {{
             border-radius: 3px !important;
+            font-weight: 700 !important;
         }}
         .elitis-game-thumb {{
             position: relative;
@@ -570,7 +878,7 @@ def inject_steam_red_theme_css() -> None:
             aspect-ratio: 460 / 215;
             overflow: hidden;
             border-radius: 3px;
-            border: 1px solid #2A313D;
+            border: 1px solid var(--elitis-ln);
             background: linear-gradient(135deg, #171B22 0%, #202632 100%);
         }}
         .elitis-game-thumb-ph {{
@@ -583,23 +891,24 @@ def inject_steam_red_theme_css() -> None:
             gap: 0.2rem;
             padding: 0.45rem 0.65rem;
             text-align: center;
-            color: #9AA4B2;
+            color: var(--elitis-mu);
         }}
         .elitis-thumb-icon {{
-            color: #E5484D;
+            color: var(--elitis-rd);
             opacity: 0.9;
             flex-shrink: 0;
         }}
         .elitis-thumb-init {{
-            font-family: var(--elitis-mono);
+            font-family: var(--elitis-mono) !important;
             font-size: 0.72rem;
             font-weight: 500;
             letter-spacing: 0.08em;
-            color: #E8B33C;
+            color: var(--elitis-gd);
         }}
         .elitis-thumb-title {{
+            font-family: var(--elitis-sans) !important;
             font-size: 0.74rem;
-            font-weight: 600;
+            font-weight: 700;
             line-height: 1.25;
             color: #CFD6E0;
             display: -webkit-box;
@@ -636,11 +945,21 @@ def inject_steam_red_theme_css() -> None:
                 border-right: 0;
             }}
             .elitis-strip-cell:nth-child(-n + 2) {{
-                border-bottom: 1px solid #2A313D;
+                border-bottom: 1px solid var(--elitis-ln);
             }}
             .elitis-fr {{
                 grid-template-columns: 1fr;
                 gap: 0.35rem;
+            }}
+            .elitis-ar {{
+                display: none;
+            }}
+            .elitis-dur-row {{
+                grid-template-columns: 1fr;
+                gap: 0.3rem;
+            }}
+            .elitis-dur-val {{
+                text-align: left;
             }}
         }}
         @media (max-width: 560px) {{
@@ -654,7 +973,7 @@ def inject_steam_red_theme_css() -> None:
             .elitis-strip-cell {{
                 padding: 1rem 0;
                 border-right: 0;
-                border-bottom: 1px solid #2A313D;
+                border-bottom: 1px solid var(--elitis-ln);
             }}
             .elitis-strip-cell:last-child {{
                 border-bottom: 0;
@@ -668,9 +987,28 @@ def inject_steam_red_theme_css() -> None:
         """
     )
 
-    fallback_script = (
+    head_and_fallback = (
         "<script>"
         "(function(){"
+        "var head=document.head||document.getElementsByTagName('head')[0];"
+        "if(head&&!document.getElementById('elitis-google-fonts')){"
+        "var p1=document.createElement('link');"
+        "p1.id='elitis-gf-preconnect-1';"
+        "p1.rel='preconnect';"
+        "p1.href='https://fonts.googleapis.com';"
+        "head.appendChild(p1);"
+        "var p2=document.createElement('link');"
+        "p2.id='elitis-gf-preconnect-2';"
+        "p2.rel='preconnect';"
+        "p2.href='https://fonts.gstatic.com';"
+        "p2.crossOrigin='anonymous';"
+        "head.appendChild(p2);"
+        "var css=document.createElement('link');"
+        "css.id='elitis-google-fonts';"
+        "css.rel='stylesheet';"
+        "css.href='https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap';"
+        "head.appendChild(css);"
+        "}"
         "function hideBroken(img){"
         "if(!img||!img.classList||!img.classList.contains('elitis-game-thumb-img'))return;"
         "img.style.display='none';"
@@ -691,7 +1029,7 @@ def inject_steam_red_theme_css() -> None:
         "</script>"
     )
     try:
-        st.html(fallback_script, unsafe_allow_javascript=True)
+        st.html(head_and_fallback, unsafe_allow_javascript=True)
     except TypeError:
         pass
 
@@ -1430,6 +1768,90 @@ def _format_dt(dt_val: Any) -> str:
     return str(dt_val)
 
 
+def _status_css_class(value: Any) -> str:
+    """Petakan nilai status ke kelas warna semantik ala wisata-sumut-pipeline (teal/emas/merah)."""
+    normalized = str(value or "").strip().lower()
+    if normalized in {"success", "baik", "ok", "lulus", "berhasil"}:
+        return "elitis-status-ok"
+    if normalized in {"warning", "peringatan", "perlu dicek", "partial", "degraded", "berjalan"}:
+        return "elitis-status-warn"
+    if normalized in {"failed", "gagal", "error", "buruk"}:
+        return "elitis-status-err"
+    return ""
+
+
+def _render_editorial_table(
+    columns: list[str],
+    rows: list[dict[str, Any]],
+    *,
+    numeric_cols: set[str] | None = None,
+    status_cols: set[str] | None = None,
+    nowrap_cols: set[str] | None = None,
+    notes_cols: set[str] | None = None,
+    mono_cols: set[str] | None = None,
+    table_id: str = "",
+) -> None:
+    """Render tabel HTML kustom (.elitis-tw + .elitis-table) bergaya editorial wisata-sumut-pipeline."""
+    num_set = numeric_cols or set()
+    stat_set = status_cols or set()
+    nw_set = nowrap_cols or set()
+    note_set = notes_cols or set()
+    mono_set = mono_cols or set()
+
+    head_cells: list[str] = []
+    for col in columns:
+        th_cls = ' class="is-num"' if col in num_set else ""
+        head_cells.append(f"<th{th_cls}>{html.escape(str(col), quote=True)}</th>")
+
+    body_rows: list[str] = []
+    for row in rows:
+        tds: list[str] = []
+        for col in columns:
+            raw_val = row.get(col, "")
+            if raw_val is None or (isinstance(raw_val, float) and pd.isna(raw_val)):
+                text = ""
+            else:
+                text = str(raw_val)
+            classes: list[str] = []
+            if col in num_set:
+                classes.append("is-num")
+            if col in mono_set:
+                classes.append("is-mono")
+            if col in nw_set:
+                classes.append("is-nowrap")
+            if col in note_set:
+                classes.append("is-notes")
+            if col in stat_set:
+                st_cls = _status_css_class(text)
+                if st_cls:
+                    classes.append(st_cls)
+            elif text == "—":
+                classes.append("is-muted")
+            cls_attr = f' class="{" ".join(classes)}"' if classes else ""
+            tds.append(f"<td{cls_attr}>{html.escape(text, quote=True)}</td>")
+        body_rows.append(f"<tr>{''.join(tds)}</tr>")
+
+    id_attr = f' data-elitis-table="{html.escape(table_id, quote=True)}"' if table_id else ""
+    markup = (
+        '<div class="elitis-tw">'
+        f'<table class="elitis-table"{id_attr}>'
+        f"<thead><tr>{''.join(head_cells)}</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody>"
+        "</table>"
+        "</div>"
+    )
+    _html(markup)
+
+
+def _format_etl_log_int(value: Any) -> str:
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return ""
+    try:
+        return str(int(value))
+    except (TypeError, ValueError):
+        return str(value)
+
+
 def _format_live_updates_display_df(live_df: pd.DataFrame) -> pd.DataFrame:
     """Format tabel Live Updates untuk presentasi tanpa nilai 'None' mentah."""
     if live_df.empty:
@@ -1482,13 +1904,13 @@ def _render_game_card(
     ]
 
     with st.container(border=True):
-        col_img, col_body = st.columns([1.15, 2.35], vertical_alignment="top")
+        col_img, col_body = st.columns([1.15, 2.35], vertical_alignment="center")
         with col_img:
             render_game_image(app_id, str(item["title"]), media_doc)
         with col_body:
             title_col, badge_col = st.columns([4, 1])
             with title_col:
-                st.markdown(f"### {item['title']}")
+                st.markdown(f"#### {item['title']}")
             with badge_col:
                 if item["is_hidden_gem"]:
                     st.markdown(":green-badge[Hidden Gem]")
@@ -1512,7 +1934,21 @@ def _render_game_card(
 
 def render_recommendation_section(cfg: Settings) -> None:
     """Mode Temukan Game Untukmu (REC-01..REC-06) tanpa auto-refresh; state bertahan lintas tab."""
+    _html('<div id="elitis-explore-anchor"></div>')
     st.subheader("Temukan Game Untukmu")
+    if st.session_state.pop("_scroll_to_explore", False):
+        try:
+            st.html(
+                "<script>"
+                "setTimeout(function(){"
+                "var el=document.getElementById('elitis-explore-anchor');"
+                "if(el)el.scrollIntoView({behavior:'smooth',block:'start'});"
+                "},120);"
+                "</script>",
+                unsafe_allow_javascript=True,
+            )
+        except TypeError:
+            pass
 
     bucket = _cohort_ttl_bucket()
     games_df, pg_err = _cached_game_stats(bucket)
@@ -1966,17 +2402,19 @@ def render_analytics_panels(cfg: Settings) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _on_hero_search_submit() -> None:
+def _on_hero_search_submit(allow_empty: bool = False) -> None:
     query = str(st.session_state.get("hero_search_input") or "").strip()
-    if query:
+    if query or allow_empty:
         st.session_state["explore_search_query"] = query
         st.session_state["active_tab"] = "Jelajahi Game"
+        st.session_state["_scroll_to_explore"] = True
 
 
 def _on_select_category_tag(tag_name: str) -> None:
     st.session_state["rec_selected_tags"] = [tag_name]
     st.session_state["explore_search_query"] = ""
     st.session_state["active_tab"] = "Jelajahi Game"
+    st.session_state["_scroll_to_explore"] = True
 
 
 def _build_hero_terminal_lines(
@@ -2039,7 +2477,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
 
     cloud_mode = is_cloud_mode()
     if cloud_mode:
-        refresh_badge = "Data snapshot — diperbarui saat ekspor ulang"
+        refresh_badge = "Polling harga otomatis tiap 6 jam (GitHub Actions)"
     else:
         refresh_badge = f"Auto-Refresh Pipeline: Aktif tiap {cfg.dashboard_refresh_seconds} dtk"
 
@@ -2057,7 +2495,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
             """
         )
 
-        col_search, col_btn = st.columns([2.6, 1.15], vertical_alignment="bottom")
+        col_search, col_go, col_btn = st.columns([2.25, 0.72, 1.28], vertical_alignment="bottom")
         with col_search:
             st.text_input(
                 "Cari game...",
@@ -2065,6 +2503,14 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
                 label_visibility="collapsed",
                 placeholder="Cari game atau tag...",
                 on_change=_on_hero_search_submit,
+            )
+        with col_go:
+            st.button(
+                "Cari",
+                key="btn_hero_search",
+                width="stretch",
+                on_click=_on_hero_search_submit,
+                args=(True,),
             )
         with col_btn:
             if st.button(
@@ -2128,7 +2574,7 @@ def render_hero_section(cfg: Settings, kpis: dict[str, Any] | None) -> None:
                 render_game_image(int(random_gem["app_id"]), str(random_gem["title"]), media_doc)
             with c_info:
                 st.markdown(":red-badge[Hidden Gem Acak]")
-                st.markdown(f"### {random_gem['title']}")
+                st.markdown(f"#### {random_gem['title']}")
                 st.caption(
                     f"Positive Ratio: **{random_gem['positive_ratio'] * 100:.1f}%** | "
                     f"Reviews: **{int(random_gem['total_reviews']):,}** | "
@@ -2265,7 +2711,7 @@ def render_ringkasan_tab(cfg: Settings) -> None:
             )
             with cols[idx]:
                 with st.container(border=True):
-                    c_img, c_body = st.columns([1.15, 2.0], vertical_alignment="top")
+                    c_img, c_body = st.columns([1.15, 2.0], vertical_alignment="center")
                     with c_img:
                         render_game_image(aid, str(gem["title"]), media)
                     with c_body:
@@ -2356,6 +2802,173 @@ def render_jelajahi_tab(cfg: Settings) -> None:
     render_hidden_gems_explorer(cfg)
 
 
+def _extract_stage_duration_seconds(doc: dict[str, Any]) -> float | None:
+    """Hitung durasi eksekusi tahap (detik) dari started_at/finished_at atau notes elapsed_s."""
+    start = doc.get("started_at")
+    end = doc.get("finished_at")
+    if isinstance(start, pd.Timestamp):
+        start = start.to_pydatetime()
+    if isinstance(end, pd.Timestamp):
+        end = end.to_pydatetime()
+    if isinstance(start, datetime) and isinstance(end, datetime):
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=timezone.utc)
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=timezone.utc)
+        diff = (end - start).total_seconds()
+        if diff >= 0:
+            return diff
+    notes = str(doc.get("notes") or "")
+    match = re.search(r"elapsed_s=([0-9]+(?:\.[0-9]+)?)", notes)
+    if match:
+        try:
+            return float(match.group(1))
+        except ValueError:
+            return None
+    return None
+
+
+def _format_duration_label(seconds: float | None) -> str:
+    if seconds is None:
+        return "—"
+    if seconds < 60.0:
+        return f"{seconds:.1f} dtk"
+    mins = int(seconds // 60)
+    rem = int(round(seconds % 60))
+    if rem == 60:
+        mins += 1
+        rem = 0
+    return f"{seconds:.1f} dtk ({mins}m {rem:02d}d)"
+
+
+def render_pipeline_architecture_and_durations() -> None:
+    """Visual alur arsitektur tahapan pipeline + durasi per tahap dari MongoDB etl_logs."""
+    st.subheader("Alur Tahapan Pipeline & Durasi")
+    st.caption(
+        "Urutan alur data lintas basis data (MongoDB + PostgreSQL 3NF) serta lama eksekusi terakhir tiap tahap dari `etl_logs`."
+    )
+
+    arch_nodes = [
+        (
+            "01 · SUMBER",
+            "Kaggle Steam + API",
+            "4 berkas (2,24 GB) & Steam CDN / Store API",
+            "#9AA4B2",
+        ),
+        (
+            "02 · EXTRACT & TRANSFORM",
+            "Python Chunk 100k",
+            "Filter kohort Indie, validasi tipe & nol orphan",
+            "#E5484D",
+        ),
+        (
+            "03 · NOSQL DOKUMEN",
+            "MongoDB 7 / Atlas",
+            "raw_metadata, game_metadata, game_media, etl_logs",
+            "#2FBF9B",
+        ),
+        (
+            "04 · RELASIONAL 3NF",
+            "PostgreSQL 16 / Supabase",
+            "games, users, recommendations, live_updates, game_stats",
+            "#E8B33C",
+        ),
+        (
+            "05 · SAJIAN & OTOMASI",
+            "Dasbor & Penjadwal",
+            "Streamlit 4-Tab · APScheduler · Watchdog · CI",
+            "#7C6CE0",
+        ),
+    ]
+    arch_parts: list[str] = []
+    for idx, (step_lbl, title, desc, accent) in enumerate(arch_nodes):
+        if idx > 0:
+            arch_parts.append('<span class="elitis-ar" aria-hidden="true">→</span>')
+        arch_parts.append(
+            f"""
+            <div class="elitis-nd" style="--nd-accent: {accent};">
+                <span class="elitis-nd-step">{html.escape(step_lbl)}</span>
+                <b>{html.escape(title)}</b>
+                <small>{html.escape(desc)}</small>
+            </div>
+            """
+        )
+    _html(f'<div class="elitis-arch">{"".join(arch_parts)}</div>')
+
+    st.markdown("#### Lama Eksekusi per Tahap (MongoDB `etl_logs`)")
+    logs_data, logs_err = _cached_etl_logs()
+    if logs_err or logs_data is None:
+        st.error(logs_err or "Gagal memuat durasi tahap dari MongoDB `etl_logs`.")
+        return
+
+    by_stage = {
+        str(doc.get("stage")): doc
+        for doc in (logs_data.get("latest_per_stage") or [])
+        if doc.get("stage")
+    }
+    stage_order = [
+        ("metadata", "1. metadata", "MongoDB raw_metadata & game_metadata (kohort Indie)"),
+        ("games", "2. games", "PostgreSQL games (filter kohort & normalisasi rasio)"),
+        ("users", "3. users", "PostgreSQL users (streaming 144 chunk × 100k)"),
+        ("recommendations", "4. recommendations", "PostgreSQL recommendations (412 chunk) + refresh game_stats"),
+        ("enrichment", "5. enrichment", "MongoDB game_media (200 game prioritas Steam CDN)"),
+        ("polling", "6. polling", "PostgreSQL live_updates (harga Steam Store API)"),
+        ("replay", "7. replay", "Simulasi streaming replay_buffer (6 batch × 100k)"),
+    ]
+
+    entries: list[tuple[str, str, str, float | None, str]] = []
+    for key, label, desc in stage_order:
+        doc = by_stage.get(key)
+        if not doc:
+            continue
+        dur = _extract_stage_duration_seconds(doc)
+        status = str(doc.get("status") or "-")
+        loaded = format_id_int(doc.get("rows_loaded"))
+        sub_txt = f"{desc} · {loaded} dimuat ({status})"
+        entries.append((key, label, sub_txt, dur, status))
+
+    if not entries:
+        st.info("Belum ada catatan durasi tahap di koleksi `etl_logs`.")
+        return
+
+    max_dur = max((e[3] or 0.0) for e in entries) or 1.0
+    rows_html: list[str] = []
+    core_total = 0.0
+    for key, label, sub_txt, dur, status in entries:
+        if key in {"metadata", "games", "users", "recommendations"} and dur is not None:
+            core_total += dur
+        pct = max(((dur or 0.0) / max_dur) * 100.0, 4.0) if dur is not None else 0.0
+        st_norm = status.strip().lower()
+        if st_norm in {"success", "ok", "berhasil"}:
+            bar_color = "#2FBF9B"
+        elif st_norm in {"partial", "warning", "berjalan"}:
+            bar_color = "#E8B33C"
+        else:
+            bar_color = "#E5484D"
+        dur_text = _format_duration_label(dur)
+        rows_html.append(
+            f"""
+            <div class="elitis-dur-row">
+                <div class="elitis-dur-label">
+                    <b>{html.escape(label)}</b>
+                    <em>{html.escape(sub_txt)}</em>
+                </div>
+                <div class="elitis-q-track">
+                    <div class="elitis-q-fill" style="width: {pct:.2f}%; background: {bar_color};"></div>
+                </div>
+                <span class="elitis-dur-val" style="color: {bar_color};">{html.escape(dur_text)}</span>
+            </div>
+            """
+        )
+
+    _html(f'<div class="elitis-panel-box">{"".join(rows_html)}</div>')
+    if core_total > 0:
+        st.caption(
+            f"Total durasi 4 tahap ETL inti (`metadata` → `games` → `users` → `recommendations`): "
+            f"**{_format_duration_label(core_total)}**. Warna batang mengikuti status eksekusi terakhir (hijau = success, emas = partial, merah = failed)."
+        )
+
+
 def render_pipeline_funnel() -> None:
     """Corong pipeline ETL bergaya batang horizontal editorial (.fr + .bar) dari angka etl_logs produksi."""
     st.subheader("Corong Pipeline ETL (Produksi Terverifikasi)")
@@ -2401,8 +3014,10 @@ def render_pipeline_funnel() -> None:
 
 
 def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> None:
-    """Tab Pipeline: corong ETL, analitik, tren + top 10, Log ETL, dan Live Updates."""
+    """Tab Pipeline: alur tahapan & durasi, corong ETL, analitik, tren + top 10, Log ETL, dan Live Updates."""
     if include_funnel:
+        render_pipeline_architecture_and_durations()
+        st.divider()
         render_pipeline_funnel()
         st.divider()
     cloud_mode = is_cloud_mode()
@@ -2415,7 +3030,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
     mongo_meta, mongo_err = fetch_mongo_cohort_metadata(cfg)
 
     with col_tags:
-        st.markdown("**Saturasi Tags Niche (MongoDB `$unwind` + PG `positive_ratio`)**")
+        st.markdown("#### Saturasi Tags Niche (MongoDB `$unwind` + PG `positive_ratio`)")
         if mongo_err or mongo_meta is None:
             st.error(mongo_err or "MongoDB tags tidak tersedia.")
         elif pg_games_err or games_df is None:
@@ -2449,7 +3064,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                     margin=dict(l=10, r=10, t=20, b=10),
                     paper_bgcolor="rgba(0,0,0,0)",
                     plot_bgcolor="rgba(23,27,34,0.75)",
-                    font=dict(color="#E8EAED"),
+                    font=dict(family="Bricolage Grotesque, Segoe UI, system-ui, sans-serif", color="#E8EAED"),
                 )
                 st.plotly_chart(fig_tags, width="stretch")
                 st.caption(
@@ -2458,7 +3073,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                 )
 
     with col_price:
-        st.markdown("**Harga (USD) vs Positive Ratio**")
+        st.markdown("#### Harga (USD) vs Positive Ratio")
         if pg_games_err or games_df is None:
             st.error(pg_games_err or "PostgreSQL tidak tersedia.")
         else:
@@ -2511,7 +3126,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                 margin=dict(l=10, r=10, t=20, b=10),
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(23,27,34,0.75)",
-                font=dict(color="#E8EAED"),
+                font=dict(family="Bricolage Grotesque, Segoe UI, system-ui, sans-serif", color="#E8EAED"),
             )
             st.plotly_chart(fig_price, width="stretch")
 
@@ -2522,7 +3137,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
     col_trend, col_top10 = st.columns(2)
 
     with col_trend:
-        st.markdown("**Tren Jumlah Rekomendasi per Bulan**")
+        st.markdown("#### Tren Jumlah Rekomendasi per Bulan")
         trend_df, trend_err = _cached_monthly_trend()
         if trend_err or trend_df is None:
             st.error(trend_err or "Gagal memuat tren rekomendasi.")
@@ -2543,7 +3158,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                 margin=dict(l=10, r=10, t=20, b=10),
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(23,27,34,0.75)",
-                font=dict(color="#E8EAED"),
+                font=dict(family="Bricolage Grotesque, Segoe UI, system-ui, sans-serif", color="#E8EAED"),
             )
             st.plotly_chart(fig_trend, width="stretch")
             if cloud_mode:
@@ -2553,7 +3168,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                 )
 
     with col_top10:
-        st.markdown("**Top 10 Game Indie (`total_recommendations` Terbanyak)**")
+        st.markdown("#### Top 10 Game Indie (`total_recommendations` Terbanyak)")
         top10_df, top10_err = _cached_top10()
         if top10_err or top10_df is None:
             st.error(top10_err or "Gagal memuat Top 10 game.")
@@ -2575,7 +3190,7 @@ def render_pipeline_tab_content(cfg: Settings, include_funnel: bool = True) -> N
                 margin=dict(l=10, r=10, t=20, b=10),
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(23,27,34,0.75)",
-                font=dict(color="#E8EAED"),
+                font=dict(family="Bricolage Grotesque, Segoe UI, system-ui, sans-serif", color="#E8EAED"),
             )
             st.plotly_chart(fig_top, width="stretch")
 
@@ -2608,43 +3223,48 @@ def _render_pipeline_live_panels(
         logs_data, logs_err = _cached_etl_logs()
         live_res, live_err = _cached_live_updates(limit=20)
 
-    st.markdown("**Log ETL Terakhir per Tahap (MongoDB `etl_logs`)**")
+    st.markdown("#### Log ETL Terakhir per Tahap (MongoDB `etl_logs`)")
     if logs_err or logs_data is None:
         st.error(logs_err or "Gagal memuat log ETL.")
     elif not logs_data["latest_per_stage"]:
         st.info("Belum ada catatan di koleksi `etl_logs`.")
     else:
-        logs_df = pd.DataFrame(
-            [
-                {
-                    "stage": doc.get("stage"),
-                    "status": doc.get("status"),
-                    "rows_read": doc.get("rows_read"),
-                    "rows_loaded": doc.get("rows_loaded"),
-                    "rows_discarded": doc.get("rows_discarded"),
-                    "finished_at": _format_dt(doc.get("finished_at")),
-                    "notes": doc.get("notes", ""),
-                }
-                for doc in logs_data["latest_per_stage"]
-            ]
-        )
-        st.dataframe(
-            logs_df,
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "stage": st.column_config.TextColumn("stage", width=155),
-                "status": st.column_config.TextColumn("status", width="small"),
-                "finished_at": st.column_config.TextColumn("finished_at", width="medium"),
-                "notes": st.column_config.TextColumn("notes", width="large"),
-            },
+        etl_rows = [
+            {
+                "stage": doc.get("stage", ""),
+                "status": doc.get("status", ""),
+                "rows_read": _format_etl_log_int(doc.get("rows_read")),
+                "rows_loaded": _format_etl_log_int(doc.get("rows_loaded")),
+                "rows_discarded": _format_etl_log_int(doc.get("rows_discarded")),
+                "finished_at": _format_dt(doc.get("finished_at")),
+                "notes": doc.get("notes", ""),
+            }
+            for doc in logs_data["latest_per_stage"]
+        ]
+        _render_editorial_table(
+            columns=[
+                "stage",
+                "status",
+                "rows_read",
+                "rows_loaded",
+                "rows_discarded",
+                "finished_at",
+                "notes",
+            ],
+            rows=etl_rows,
+            numeric_cols={"rows_read", "rows_loaded", "rows_discarded"},
+            status_cols={"status"},
+            nowrap_cols={"stage", "status", "finished_at"},
+            mono_cols={"rows_read", "rows_loaded", "rows_discarded", "finished_at"},
+            notes_cols={"notes"},
+            table_id="etl-logs",
         )
         if cloud_mode:
             st.caption(
                 "Catatan cermin cloud: `etl_logs` di Atlas merupakan salinan log eksekusi pipeline penuh dari produksi lokal."
             )
 
-    st.markdown("**Live Updates (Sinkron Polling & Perubahan Harga Terakhir)**")
+    st.markdown("#### Live Updates (Sinkron Polling & Perubahan Harga Terakhir)")
     if logs_err:
         st.warning(f"Waktu sinkron dari MongoDB tidak tersedia ({logs_err}).")
     elif logs_data and logs_data["latest_polling"]:
@@ -2667,16 +3287,21 @@ def _render_pipeline_live_panels(
         if live_df.empty:
             st.info("Belum ada data pada tabel `live_updates`.")
         else:
-            st.dataframe(
-                _format_live_updates_display_df(live_df),
-                width="stretch",
-                hide_index=True,
-                column_config={
-                    "title": st.column_config.TextColumn("title", width="medium"),
-                    "latest_polled_at": st.column_config.TextColumn(
-                        "latest_polled_at", width="medium"
-                    ),
+            disp_live = _format_live_updates_display_df(live_df)
+            _render_editorial_table(
+                columns=list(disp_live.columns),
+                rows=disp_live.to_dict(orient="records"),
+                numeric_cols={
+                    "app_id",
+                    "prev_price_usd",
+                    "latest_price_usd",
+                    "delta_price_usd",
+                    "prev_steam_recs",
+                    "latest_steam_recs",
                 },
+                mono_cols={"app_id", "latest_polled_at"},
+                nowrap_cols={"latest_polled_at"},
+                table_id="live-updates",
             )
 
 
@@ -2723,24 +3348,29 @@ def render_kualitas_data_tab(cfg: Settings) -> None:
 
     with col_right:
         st.markdown("#### Tabel Konsistensi")
-        consistency_df = pd.DataFrame(
-            [
-                {"Pemeriksaan": "Duplikat review_id", "Jumlah": "0", "Status": "Baik"},
-                {"Pemeriksaan": "Rekomendasi tanpa game (orphan)", "Jumlah": "0", "Status": "Baik"},
-                {"Pemeriksaan": "Hidden gem melanggar definisi", "Jumlah": "0", "Status": "Baik"},
-                {
-                    "Pemeriksaan": "Rasio minimum hidden gem",
-                    "Jumlah": "0,8000 (tepat di batas minimum)",
-                    "Status": "Baik",
-                },
-                {
-                    "Pemeriksaan": "Ulasan maksimum hidden gem",
-                    "Jumlah": "45 (< median 46)",
-                    "Status": "Baik",
-                },
-            ]
+        consistency_rows = [
+            {"Pemeriksaan": "Duplikat review_id", "Jumlah": "0", "Status": "Baik"},
+            {"Pemeriksaan": "Rekomendasi tanpa game (orphan)", "Jumlah": "0", "Status": "Baik"},
+            {"Pemeriksaan": "Hidden gem melanggar definisi", "Jumlah": "0", "Status": "Baik"},
+            {
+                "Pemeriksaan": "Rasio minimum hidden gem",
+                "Jumlah": "0,8000 (tepat di batas minimum)",
+                "Status": "Baik",
+            },
+            {
+                "Pemeriksaan": "Ulasan maksimum hidden gem",
+                "Jumlah": "45 (< median 46)",
+                "Status": "Baik",
+            },
+        ]
+        _render_editorial_table(
+            columns=["Pemeriksaan", "Jumlah", "Status"],
+            rows=consistency_rows,
+            numeric_cols={"Jumlah"},
+            status_cols={"Status"},
+            nowrap_cols={"Status"},
+            table_id="consistency",
         )
-        st.dataframe(consistency_df, width="stretch", hide_index=True)
 
     st.divider()
     st.markdown("#### Keterbatasan data")

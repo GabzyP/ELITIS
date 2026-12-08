@@ -2,8 +2,13 @@ name: Pipeline ETL
 
 on:
   schedule:
-    - cron: "23 21 * * *" # 21:23 UTC = 04:23 WIB, setiap hari
+    - cron: "23 */6 * * *" # Setiap 6 jam (01:23, 07:23, 13:23, 19:23 WIB)
   workflow_dispatch:
+    inputs:
+      polling_limit:
+        description: "Jumlah game prioritas untuk live polling ke Cloud DB"
+        required: false
+        default: "20"
   push:
     branches: [main]
     paths:
@@ -13,7 +18,7 @@ on:
 
 jobs:
   pipeline-sampel:
-    name: Pipeline penuh pada data sampel
+    name: Pipeline penuh pada data sampel (Docker CI)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -124,4 +129,109 @@ jobs:
           if Path:
               with open(Path, "a", encoding="utf-8") as fh:
                   fh.write(summary + "\n")
+          PY
+
+  live-polling-cloud:
+    name: Live Polling Steam API -> Supabase & MongoDB Atlas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+
+    env:
+      POSTGRES_URI: ${{ secrets.POSTGRES_URI }}
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      MONGO_DB: ${{ secrets.MONGO_DB || 'elitis' }}
+      STEAM_API_DELAY_SECONDS: "1.5"
+      POLLING_LIMIT: ${{ github.event.inputs.polling_limit || '20' }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Cek ketersediaan GitHub Secrets (POSTGRES_URI & MONGODB_URI)
+        id: check_secrets
+        run: |
+          if [ -z "$POSTGRES_URI" ] || [ -z "$MONGODB_URI" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "GitHub Secrets POSTGRES_URI / MONGODB_URI belum diatur; melewati live polling cloud."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Urai POSTGRES_URI & MONGODB_URI ke variabel ETL
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import unquote, urlparse
+
+          pg_uri = os.environ["POSTGRES_URI"].strip().strip('"').strip("'")
+          mg_uri = os.environ["MONGODB_URI"].strip().strip('"').strip("'")
+          u = urlparse(pg_uri)
+          env_pairs = {
+              "PG_HOST": u.hostname or "",
+              "PG_PORT": str(u.port or 5432),
+              "PG_DB": (u.path or "/postgres").lstrip("/") or "postgres",
+              "PG_USER": unquote(u.username or ""),
+              "PG_PASSWORD": unquote(u.password or ""),
+              "MONGO_URI": mg_uri,
+          }
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              for k, v in env_pairs.items():
+                  if k in ("PG_PASSWORD", "MONGO_URI") and v:
+                      print(f"::add-mask::{v}")
+                  fh.write(f"{k}={v}\n")
+          print("Konfigurasi URI cloud berhasil diurai.")
+          PY
+
+      - name: Set up Python 3.12
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Jalankan live polling Steam Store API ke Cloud DB
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          python -m etl.run_etl --stage polling --limit "$POLLING_LIMIT"
+
+      - name: Ringkasan hasil live polling cloud
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          python - <<'PY'
+          import os
+          from etl.config import get_mongo_db, get_pg_connection, get_settings
+
+          cfg = get_settings()
+          conn = get_pg_connection(cfg)
+          with conn.cursor() as cur:
+              cur.execute("SELECT COUNT(*), COUNT(DISTINCT app_id), MAX(polled_at) FROM live_updates;")
+              total_obs, distinct_apps, latest_polled = cur.fetchone()
+          conn.close()
+
+          client, db = get_mongo_db(cfg)
+          last_poll = db["etl_logs"].find_one({"stage": "polling"}, sort=[("started_at", -1)])
+          client.close()
+
+          lines = [
+              "## Hasil Live Polling Otomatis (Supabase + MongoDB Atlas)",
+              "",
+              f"- **Status terakhir:** `{last_poll.get('status') if last_poll else '-'}`",
+              f"- **Game dipantau putaran ini:** `{last_poll.get('rows_loaded') if last_poll else 0}` / `{last_poll.get('rows_read') if last_poll else 0}`",
+              f"- **Total observasi `live_updates`:** `{total_obs}` pada `{distinct_apps}` game unik",
+              f"- **Observasi terbaru (UTC):** `{latest_polled}`",
+              f"- **Catatan:** `{last_poll.get('notes') if last_poll else '-'}`",
+          ]
+          print("\n".join(lines))
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write("\n".join(lines) + "\n")
           PY
